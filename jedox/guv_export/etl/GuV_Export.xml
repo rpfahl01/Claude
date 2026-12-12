@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Jedox Integrator Projekt "GuV_Export" (Jedox Dev).
+  Rekonstruiert aus der Vorlage, mit der das Projekt angelegt wurde; noch nicht
+  aus Dev exportiert. Abgleich: Integrator > GuV_Export > Exportieren, Datei hier ersetzen.
+  Zeitplan (nicht Teil dieser Datei, liegt im Scheduler): Aufgabe "Daily_GuV_Export",
+  Job job_GuV_Export, täglich 06:00.
+-->
+<project name="GuV_Export" version="26.1">
+  <connections>
+    <connection name="conn_GuV_Planung" type="JedoxOlap">
+      <host>localhost</host>
+      <port>7777</port>
+      <database>GuV_Planung</database>
+      <useLoginCred>true</useLoginCred>
+    </connection>
+    <connection name="conn_CSV_GuV" type="CsvFile">
+      <location type="JedoxFiles"/>
+      <database>//Administration/Administration/GuV_Export.csv</database>
+      <directory>false</directory>
+      <header>true</header>
+      <delimiter>;</delimiter>
+      <quote>#none</quote>
+      <encoding>UTF-8</encoding>
+    </connection>
+  </connections>
+  <extracts>
+    <extract name="ext_GuV" type="Cube">
+      <connection nameref="conn_GuV_Planung"/>
+      <!-- onlyBasisAsDefault/useRules/drillthrough müssen Attribute sein, sonst ist das Projekt INVALID -->
+      <query onlyBasisAsDefault="true" useRules="false" drillthrough="false">
+        <cube name="GuV"/>
+      </query>
+    </extract>
+  </extracts>
+  <loads>
+    <load name="load_CSV_GuV" type="Csv">
+      <connection nameref="conn_CSV_GuV"/>
+      <source nameref="ext_GuV"/>
+      <mode>create</mode>
+    </load>
+  </loads>
+  <jobs>
+    <job name="job_GuV_Export" type="Standard">
+      <executions>
+        <execution nameref="load_CSV_GuV" type="load"/>
+      </executions>
+    </job>
+  </jobs>
+</project>
