@@ -303,6 +303,6 @@ VAL	9000	2026	11	20000
 VAL	9000	2026	12	20000	
 CMT	K:2000	2026	3	Maschinenausfall Linie 2, Sonderreparatur
 CMT	*	2026	7	Urlaubszeit: geringere Auslastung	0	-12
-CMT	*	2026	0	FC über Plan wegen Energiepreisen
-CMT	G:Produktion	2026	0	Produktion über Budget
+CMT	*	2026	0	FC unter Plan dank Einsparungen bei Energie
+CMT	G:Produktion	2026	0	Produktion unter Budget
 CMT	K:1300	2026	0	Lizenzkosten vorgezogen

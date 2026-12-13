@@ -370,8 +370,8 @@ namespace PlanIst.Report
                 Tile(new RectangleF(r.Left + 2 * (w + gap), r.Top, w, r.Height),
                     "Restbudget " + Fmt.Range(an.UpTo + 1, 12),
                     Fmt.Num(an.RestBudget, u),
-                    new[] { ("je Monat " + Fmt.Num(an.RestPerMonth.Value, u) + "   PL je Monat " + Fmt.Num(an.PlanPerMonth.Value, u), Grey) },
-                    null, (Fmt.Signed(d, u) + " je Monat gegenüber PL", c));
+                    new[] { ("je Monat " + Fmt.Num(an.RestPerMonth.Value, u) + " · PL " + Fmt.Num(an.PlanPerMonth.Value, u), Grey) },
+                    null, (Fmt.Signed(d, u) + " je Monat ggü. PL", c));
             }
             else
             {
@@ -486,7 +486,7 @@ namespace PlanIst.Report
             float pinsH = anyAc ? Math.Clamp(R.Height * 0.17f, S(48), S(96)) : 0;
             float gap = anyAc ? S(10) : 0;
             float rest = R.Height - pinsH - gap - axisH;
-            float fixedPx = anyAc ? (2 * lh + S(12) + lh) : lh + S(4);
+            float fixedPx = anyAc ? (2 * lh + S(12) + 2 * lh) : lh + S(4);
             double denom = maxCol + (anyAc ? maxDp + maxDn : 0);
             float s = denom > 0 ? (float)((rest - fixedPx) / denom) : 0;
             if (s < 0) s = 0;
@@ -589,6 +589,8 @@ namespace PlanIst.Report
                         g.FillRectangle(acBrush, ra);
                         topMost = Math.Min(rp.Top, ra.Top);
                         Text(Fmt.Num(ac[m].Value, u), fLbl, Ink, xc + off * 0.3f, topMost - S(2), StringAlignment.Center, StringAlignment.Far);
+                        if (cur.Plan[m].HasValue)
+                            Text(Fmt.Num(pl[m], u), fLbl, Grey, xc + off * 0.3f, topMost - S(2) - lh, StringAlignment.Center, StringAlignment.Far);
                     }
                     else
                     {
@@ -608,7 +610,7 @@ namespace PlanIst.Report
                         Rect = RectangleF.FromLTRB(xc - w / 2, R.Top, xc + w / 2, R.Bottom),
                         Object = obj, Month = m, Label = Fmt.MonthLong[m] + " " + o.Year
                     });
-                    RequestMarker(obj, m, new PointF(xc + off * 0.3f, Math.Max(R.Top + S(10), topMost - lh - S(12))));
+                    RequestMarker(obj, m, new PointF(xc + W(Fmt.MonthShort[m], F(12, true)) / 2 + S(12), axisY + S(12)));
                 }
             }
             // Trennlinie nach dem letzten Ist-Monat
@@ -871,7 +873,7 @@ namespace PlanIst.Report
                 float poff = bh * 0.28f;
                 float maxLen = barsMax + valLbl * 0.6f;
                 bool broken = false;
-                float Len(double v) { float l = (float)(Math.Max(0, v) * s); if (l > maxLen) { broken = true; return maxLen; } return l; }
+                float Len(double v) { float l = (float)(Math.Max(0, v) * s); if (l > maxLen + S(1)) { broken = true; return maxLen; } return l; }
                 float lpl = Len(r.Pl), lac = r.HasAc ? Len(r.Ac) : 0;
                 using (var plPen = new Pen(PlColor, S(1.3f)))
                 {
@@ -900,8 +902,8 @@ namespace PlanIst.Report
                     float len = (float)(d * s);
                     float maxPos = x2 - deltaAxis - valLbl, maxNeg = deltaAxis - deltaLeft - valLbl * 0.2f;
                     bool br = false;
-                    if (len > maxPos) { len = maxPos; br = true; }
-                    if (-len > maxNeg) { len = -maxNeg; br = true; }
+                    if (len > maxPos + S(1)) { len = maxPos; br = true; }
+                    if (-len > maxNeg + S(1)) { len = -maxNeg; br = true; }
                     var rect = Norm(deltaAxis, yc - bh / 2, deltaAxis + len, yc + bh / 2);
                     Fill(DeltaColor(d), rect);
                     if (br) DrawBreak(len > 0 ? rect.Right - S(10) : rect.Left + S(4), yc, bh);

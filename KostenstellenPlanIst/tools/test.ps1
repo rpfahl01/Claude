@@ -1,4 +1,4 @@
-# Baut Kostenstellen PlanIst und testet die Kommandozeile mit einer KOPIE der Daten:
+﻿# Baut Kostenstellen PlanIst und testet die Kommandozeile mit einer KOPIE der Daten:
 #   --png für alle drei Ansichten, --export und --import.
 # Die echte Datendatei in Dokumente\Kostenstellen PlanIst wird nie verändert.
 #
