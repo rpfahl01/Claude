@@ -170,7 +170,20 @@ namespace PlanIst.UI
                         }
                         else text = Fmt.Euro(v);
                     }
-                    Theme.DrawText(g, text, c == 13 && r < EditRows ? fb : f, col, new Rectangle(rc.X + S(2), rc.Y, rc.Width - S(8), rc.Height),
+                    var cf = c == 13 && r < EditRows ? fb : f;
+                    int avail = rc.Width - S(8);
+                    if (text != "" && r != 3 && Theme.Measure(text, cf).Width > avail)
+                    {
+                        // wenig Platz: ganze Euro, notfalls kleinere Schrift
+                        var v0 = Value(r, c);
+                        if (v0.HasValue)
+                        {
+                            var whole = Math.Abs(Math.Round(v0.Value)).ToString("N0", Fmt.De);
+                            text = (v0.Value < -0.5 ? Fmt.Minus : r == 2 && v0.Value > 0.5 ? "+" : "") + whole;
+                        }
+                        if (Theme.Measure(text, cf).Width > avail) cf = Theme.UiFont(this, 11);
+                    }
+                    Theme.DrawText(g, text, cf, col, new Rectangle(rc.X + S(2), rc.Y, rc.Width - S(8), rc.Height),
                         TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
                 }
                 int y = HeadH + (r + 1) * RowH - 1;
