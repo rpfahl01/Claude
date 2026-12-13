@@ -25,6 +25,17 @@ namespace PlanIst
             Thread.CurrentThread.CurrentCulture = Fmt.De;
             Thread.CurrentThread.CurrentUICulture = Fmt.De;
 
+            bool install = args.Any(a => a.Equals("--install", StringComparison.OrdinalIgnoreCase)) || (args.Length == 0 && UI.Installer.IsSetupExe);
+            bool uninstall = args.Any(a => a.Equals("--uninstall", StringComparison.OrdinalIgnoreCase));
+            if (install || uninstall)
+            {
+                Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Application.SetColorMode(SystemColorMode.Classic);
+                return uninstall ? UI.Installer.RunUninstall() : UI.Installer.RunInstall();
+            }
+
             var opts = CliArgs.Parse(args, out var error);
             if (error != null) return CliFail(error, opts);
 

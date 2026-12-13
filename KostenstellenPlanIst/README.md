@@ -19,6 +19,22 @@ dotnet publish -c Release
 
 Ergebnis: `publish\Kostenstellen PlanIst.exe` (eine Datei, win-x64, nicht self-contained).
 
+## Installationsprogramm
+
+```
+dotnet publish -c Release -p:Setup=true
+```
+
+Ergebnis: `setup\Kostenstellen PlanIst Setup.exe` (self-contained, ca. 50 MB). Auf dem Zielrechner ist
+**kein .NET nötig** und keine Administratorrechte. Die Setup-EXE installiert die App nach
+`%LOCALAPPDATA%\Programs\Kostenstellen PlanIst`, legt Verknüpfungen auf dem Desktop und im Startmenü
+an und trägt sie unter „Apps & Features“ ein (Deinstallieren dort oder mit `--uninstall`).
+Erneutes Ausführen aktualisiert eine vorhandene Installation.
+
+Daten übertragen: Auf dem alten Rechner den Ordner `Dokumente\Kostenstellen PlanIst` kopieren und auf
+dem neuen Rechner an dieselbe Stelle legen (App dabei geschlossen). Die Daten bleiben bei Installation
+und Deinstallation unberührt.
+
 ## Testen
 
 ```

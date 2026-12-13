@@ -34,6 +34,21 @@
     <NoWarn>$(NoWarn);CA1416;WFO1000;WFO5001;WFAC010</NoWarn>
   </PropertyGroup>
 
+  <!-- Installationsprogramm: dotnet publish -c Release -p:Setup=true
+       → setup\Kostenstellen PlanIst Setup.exe (self-contained, braucht auf dem Zielrechner kein .NET) -->
+  <PropertyGroup Condition="'$(Setup)' == 'true'">
+    <SelfContained>true</SelfContained>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeAllContentForSelfExtract>false</IncludeAllContentForSelfExtract>
+    <PublishDir>$(MSBuildProjectDirectory)/setup/</PublishDir>
+  </PropertyGroup>
+
+  <Target Name="RenameSetupExe" AfterTargets="Publish" Condition="'$(Setup)' == 'true'">
+    <Copy SourceFiles="$(PublishDir)$(AssemblyName).exe" DestinationFiles="$(PublishDir)$(AssemblyName) Setup.exe" />
+    <Delete Files="$(PublishDir)$(AssemblyName).exe" />
+    <Message Importance="high" Text="Installationsprogramm: $(PublishDir)$(AssemblyName) Setup.exe" />
+  </Target>
+
   <ItemGroup>
     <EmbeddedResource Include="app.ico" LogicalName="PlanIst.app.ico" />
   </ItemGroup>
