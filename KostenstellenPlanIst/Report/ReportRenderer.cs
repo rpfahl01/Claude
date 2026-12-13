@@ -247,7 +247,7 @@ namespace PlanIst.Report
             float footerLine = S(19);
             float footerH = 0;
             // Monatsverlauf: Kommentare rechts neben dem Diagramm
-            bool side = rows == null && commentCount > 0 && area.Width > S(560);
+            bool side = rows == null && area.Width > S(560);
             float sideW = side ? Math.Clamp(area.Width * 0.24f, S(180), S(340)) : 0;
             if (commentCount > 0 && !side)
             {
@@ -281,12 +281,18 @@ namespace PlanIst.Report
             }
 
             // Kommentartexte nummeriert rechts neben dem Diagramm (Monatsverlauf)
-            if (ordered.Count > 0 && side)
+            if (side)
             {
                 var panel = RectangleF.FromLTRB(area.Right - sideW, y, area.Right, area.Bottom);
                 float py = panel.Top;
                 Text("Kommentare", F(12.5f, true), Ink, panel.Left, py);
                 py += S(24);
+                if (ordered.Count == 0)
+                {
+                    string leer = o.Interactive ? "Noch keine Kommentare. Mit „Kommentar…“ einen Monat kommentieren." : "Keine Kommentare";
+                    using var gb = new SolidBrush(Grey);
+                    g.DrawString(leer, F(12.5f), gb, new RectangleF(panel.Left, py, panel.Width, S(60)));
+                }
                 var ft = F(12.5f);
                 float tw = panel.Width - S(26);
                 for (int i = 0; i < ordered.Count; i++)
