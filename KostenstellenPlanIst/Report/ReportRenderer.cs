@@ -246,14 +246,17 @@ namespace PlanIst.Report
             int commentCount = CountComments(rows);
             float footerLine = S(19);
             float footerH = 0;
-            if (commentCount > 0)
+            // Monatsverlauf: Kommentare rechts neben dem Diagramm
+            bool side = rows == null && commentCount > 0 && area.Width > S(760);
+            float sideW = side ? Math.Clamp(area.Width * 0.24f, S(210), S(340)) : 0;
+            if (commentCount > 0 && !side)
             {
                 int maxLines = Math.Max(1, (int)((area.Bottom - y) * 0.28f / footerLine));
                 footerH = Math.Min(commentCount, maxLines) * footerLine + S(14);
             }
             float pagerH = 0;
 
-            var chart = RectangleF.FromLTRB(area.Left, y, area.Right, area.Bottom - footerH);
+            var chart = RectangleF.FromLTRB(area.Left, y, area.Right - (side ? sideW + S(24) : 0), area.Bottom - footerH);
             if (rows != null)
             {
                 pagerH = S(0);
@@ -277,8 +280,42 @@ namespace PlanIst.Report
                 res.Markers.Add(new MarkerHit { Comment = c, Center = center, DefaultCenter = def, Radius = rad, Number = n });
             }
 
+            // Kommentartexte nummeriert rechts neben dem Diagramm (Monatsverlauf)
+            if (ordered.Count > 0 && side)
+            {
+                var panel = RectangleF.FromLTRB(area.Right - sideW, y, area.Right, area.Bottom);
+                float py = panel.Top;
+                Text("Kommentare", F(12.5f, true), Ink, panel.Left, py);
+                py += S(24);
+                var ft = F(12.5f);
+                float tw = panel.Width - S(26);
+                for (int i = 0; i < ordered.Count; i++)
+                {
+                    var c = ordered[i].c;
+                    var txt = CommentLabel(c) + c.Text;
+                    float th;
+                    using (var sf = new StringFormat(StringFormat.GenericDefault)) th = g.MeasureString(txt, ft, (int)tw, sf).Height;
+                    bool last = py + Math.Max(th, S(18)) > panel.Bottom - S(20) && i < ordered.Count - 1;
+                    if (py + S(18) > panel.Bottom) break;
+                    if (last)
+                    {
+                        Text($"… und {ordered.Count - i} weitere Kommentare", ft, Grey, panel.Left + S(26), py);
+                        break;
+                    }
+                    th = Math.Min(th, panel.Bottom - py);
+                    var itemRect = new RectangleF(panel.Left - S(4), py - S(3), panel.Width + S(4), Math.Max(th, S(18)) + S(6));
+                    if (o.Interactive && o.SelComment == c) Fill(HighlightBg, itemRect);
+                    DrawMarker(new PointF(panel.Left + S(9), py + S(9)), S(7.5f), i + 1, false);
+                    using (var ib = new SolidBrush(Ink))
+                    using (var sf = new StringFormat(StringFormat.GenericDefault) { Trimming = StringTrimming.EllipsisWord })
+                        g.DrawString(txt, ft, ib, new RectangleF(panel.Left + S(26), py, tw, th + S(1)), sf);
+                    res.FooterItems.Add((c, itemRect));
+                    py += Math.Max(th, S(18)) + S(10);
+                }
+            }
+
             // Kommentartexte nummeriert unter dem Diagramm
-            if (ordered.Count > 0)
+            if (ordered.Count > 0 && !side)
             {
                 float fy = area.Bottom - footerH + S(12);
                 int maxLines = (int)((footerH - S(14)) / footerLine);
@@ -442,15 +479,16 @@ namespace PlanIst.Report
             var u = o.Unit;
             var cur = an.Cur;
             string obj = o.Sel.Object;
+            // Jahreswerte als graues Band unter dem Diagramm
+            float bandH = R.Height < S(320) ? S(44) : S(58);
+            var yearRect = RectangleF.FromLTRB(R.Left, R.Bottom - bandH, R.Right, R.Bottom);
+            R = RectangleF.FromLTRB(R.Left, R.Top, R.Right, yearRect.Top - S(12));
             float labelW = S(50);
-            float yearW = Math.Max(S(170), R.Width * 0.15f);
-            float gapYear = S(14);
             float monthsLeft = R.Left + labelW;
-            float monthsRight = R.Right - yearW - gapYear;
+            float monthsRight = R.Right - S(4);
             float w = (monthsRight - monthsLeft) / 12f;
             float lh = S(16);
             float axisH = S(22);
-            float small = R.Height < S(300) ? 1 : 0;
 
             // Werte
             var ac = new double?[13];
@@ -490,8 +528,7 @@ namespace PlanIst.Report
             float deltaBase = deltaTop + lh + (float)(maxDp * s);
             float axisY = R.Bottom - axisH;
 
-            // Jahresspalte (grau, nur Zahlen)
-            var yearRect = RectangleF.FromLTRB(R.Right - yearW, R.Top, R.Right, R.Bottom);
+            // Jahresband (grau, nur Zahlen)
             Fill(YearBg, yearRect);
             res.Points.Add(new HitPoint { Rect = yearRect, Object = obj, Month = 0, Label = "Jahr " + o.Year });
 
@@ -614,40 +651,43 @@ namespace PlanIst.Report
                 g.DrawLine(p, xs, deltaTop, xs, axisY);
             }
 
-            // --- Jahresspalte als Zahlen
-            float yx = yearRect.Left + S(12), yr = yearRect.Right - S(12);
-            float yy = yearRect.Top + S(10);
-            Text("Jahr " + o.Year, F(13, true), Ink, yx, yy);
-            RequestMarker(obj, 0, new PointF(yr - S(8), yy + S(9)));
-            yy += S(26);
-            float rowH = Math.Min(S(24), Math.Max(S(17), (yearRect.Height - S(60)) / 7f));
-            var fv = F(12.5f);
-            var fvb = F(12.5f, true);
-            void YRow(string label, string value, Color c, bool bold = false)
-            {
-                if (yy + rowH > yearRect.Bottom - S(4)) return;
-                Text(label, fv, Grey, yx, yy);
-                Text(value, bold ? fvb : fv, c, yr, yy, StringAlignment.Far);
-                yy += rowH;
-            }
+            // --- Jahreswerte als Zahlen unter dem Diagramm
             bool full = an.UpTo >= 12;
-            if (an.HasAc) YRow("AC " + Fmt.Range(1, an.UpTo), Fmt.Num(an.AcCum, u), Ink, full);
-            if (!full) YRow("FC", Fmt.Num(an.Fc, u), Ink, true);
-            YRow("PL", Fmt.Num(an.PlYear, u), Ink);
-            YRow("ΔPL", Fmt.Signed(an.DeltaYear, u), DeltaColor(an.DeltaYear), true);
-            YRow("ΔPL%", Fmt.Pct(an.DeltaYearPct), PctColor(an.DeltaYearPct), true);
-            if (small == 0 && !full && yy + S(36) < yearRect.Bottom)
+            bool compact = bandH < S(50);
+            float bx = yearRect.Left + S(14);
+            float cy = yearRect.Top + yearRect.Height / 2;
+            Text("Jahr " + o.Year, F(13.5f, true), Ink, bx, cy, StringAlignment.Near, StringAlignment.Center);
+            bx += W("Jahr " + o.Year, F(13.5f, true)) + S(28);
+            var cells = new System.Collections.Generic.List<(string label, string value, Color color, bool bold)>();
+            if (an.HasAc) cells.Add(("AC " + Fmt.Range(1, an.UpTo), Fmt.Num(an.AcCum, u), Ink, full));
+            if (!full) cells.Add(("FC", Fmt.Num(an.Fc, u), Ink, true));
+            cells.Add(("PL", Fmt.Num(an.PlYear, u), Ink, false));
+            cells.Add(("ΔPL", Fmt.Signed(an.DeltaYear, u), DeltaColor(an.DeltaYear), true));
+            cells.Add(("ΔPL%", Fmt.Pct(an.DeltaYearPct), PctColor(an.DeltaYearPct), true));
+            string hint = full ? "Δ: AC gegen PL" : an.HasAc ? "FC = AC + Rest-PL · Δ: FC gegen PL" : "FC = AC + Rest-PL";
+            float hintW = W(hint, F(11.5f));
+            float markerSpace = S(30);
+            float cellsRight = yearRect.Right - markerSpace - hintW - S(20);
+            bool showHint = !compact || cellsRight - bx > cells.Count * S(90);
+            if (!showHint) cellsRight = yearRect.Right - markerSpace;
+            float cellW = Math.Min(S(150), Math.Max(S(70), (cellsRight - bx) / Math.Max(1, cells.Count)));
+            foreach (var (label, value, color, bold) in cells)
             {
-                yy += S(6);
-                Text("FC = AC + Rest-PL", F(11.5f), Grey, yx, yy);
-                yy += S(16);
-                Text(an.HasAc ? "Δ: FC gegen PL" : "noch kein Ist", F(11.5f), Grey, yx, yy);
+                if (bx + cellW > cellsRight + S(4)) break;
+                if (compact)
+                {
+                    Text(label, F(11.5f), Grey, bx, cy, StringAlignment.Near, StringAlignment.Center);
+                    Text(value, F(13, bold), color, bx + W(label, F(11.5f)) + S(6), cy, StringAlignment.Near, StringAlignment.Center);
+                }
+                else
+                {
+                    Text(label, F(11.5f), Grey, bx, cy - S(1), StringAlignment.Near, StringAlignment.Far);
+                    Text(value, F(14, bold), color, bx, cy + S(1), StringAlignment.Near, StringAlignment.Near);
+                }
+                bx += cellW;
             }
-            else if (small == 0 && full && yy + S(20) < yearRect.Bottom)
-            {
-                yy += S(6);
-                Text("Δ: AC gegen PL", F(11.5f), Grey, yx, yy);
-            }
+            if (showHint) Text(hint, F(11.5f), Grey, yearRect.Right - markerSpace, cy, StringAlignment.Far, StringAlignment.Center);
+            RequestMarker(obj, 0, new PointF(yearRect.Right - S(15), cy));
             _ = deltaH;
         }
 
