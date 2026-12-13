@@ -171,20 +171,26 @@ namespace PlanIst.UI
                         else text = Fmt.Euro(v);
                     }
                     var cf = c == 13 && r < EditRows ? fb : f;
-                    int avail = rc.Width - S(8);
-                    if (text != "" && r != 3 && Theme.Measure(text, cf).Width > avail)
+                    // Messen und Zeichnen beide ohne Innenabstand
+                    int inset = S(11), avail = rc.Width - S(2) - inset;
+                    if (text != "" && Theme.Measure(text, cf).Width > avail)
                     {
-                        // wenig Platz: ganze Euro, notfalls kleinere Schrift
-                        var v0 = Value(r, c);
-                        if (v0.HasValue)
+                        // wenig Platz: Rand verkleinern, ganze Euro bzw. Prozent ohne Einheit, notfalls kleinere Schrift
+                        inset = S(3); avail = rc.Width - S(2) - inset;
+                        if (Theme.Measure(text, cf).Width > avail)
                         {
-                            var whole = Math.Abs(Math.Round(v0.Value)).ToString("N0", Fmt.De);
-                            text = (v0.Value < -0.5 ? Fmt.Minus : r == 2 && v0.Value > 0.5 ? "+" : "") + whole;
+                            if (r == 3) text = Fmt.Pct(PctValue(c));
+                            else
+                            {
+                                var v0 = Value(r, c).Value;
+                                var w = Math.Round(Math.Abs(v0), MidpointRounding.AwayFromZero);
+                                text = (w == 0 ? "" : v0 < 0 ? Fmt.Minus : r == 2 ? "+" : "") + w.ToString("N0", Fmt.De);
+                            }
+                            for (float px = 12; px >= 9 && Theme.Measure(text, cf).Width > avail; px -= 0.5f) cf = Theme.UiFont(this, px);
                         }
-                        if (Theme.Measure(text, cf).Width > avail) cf = Theme.UiFont(this, 11);
                     }
-                    Theme.DrawText(g, text, cf, col, new Rectangle(rc.X + S(2), rc.Y, rc.Width - S(8), rc.Height),
-                        TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+                    Theme.DrawText(g, text, cf, col, new Rectangle(rc.X + S(2), rc.Y, avail, rc.Height),
+                        TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
                 }
                 int y = HeadH + (r + 1) * RowH - 1;
                 g.DrawLine(r == EditRows - 1 ? strong : line, 0, y, Width, y);
