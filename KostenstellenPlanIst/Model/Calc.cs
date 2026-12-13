@@ -127,7 +127,7 @@ namespace PlanIst.Model
         public static double R(double v, int d)
         {
             if (double.IsNaN(v) || double.IsInfinity(v) || Math.Abs(v) > 7.9e27) return Math.Round(v, d);
-            return (double)Math.Round((decimal)v, d, MidpointRounding.AwayFromZero);
+            return (double)Math.Round(Math.Round((decimal)v, 9), d, MidpointRounding.AwayFromZero);
         }
 
         public static string Num(double v, Unit u)

@@ -170,6 +170,13 @@ namespace PlanIst.UI
                         }
                         else text = Fmt.Euro(v);
                     }
+                    if (c == 13 && (r == 2 || r == 3) && text != "")
+                    {
+                        int last = 0;
+                        for (int m = 12; m >= 1; m--) if (Ist[m].HasValue) { last = m; break; }
+                        Theme.DrawText(g, Fmt.Range(1, last), Theme.UiFont(this, 11), Theme.Tertiary, new Rectangle(rc.X + S(6), rc.Y, rc.Width, rc.Height),
+                            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+                    }
                     Theme.DrawText(g, text, c == 13 && r < EditRows ? fb : f, col, new Rectangle(rc.X + S(2), rc.Y, rc.Width - S(8), rc.Height),
                         TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
                 }
