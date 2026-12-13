@@ -148,7 +148,7 @@ namespace PlanIst.UI
         protected override void OnLayout(LayoutEventArgs e)
         {
             base.OnLayout(e);
-            int pad = S(28);
+            int pad = S(20);
             int y = S(22);
             int w = Width - 2 * pad;
             // Jahr rechts oben
@@ -170,6 +170,7 @@ namespace PlanIst.UI
         }
 
         protected override void OnDpiChangedAfterParent(EventArgs e) { base.OnDpiChangedAfterParent(e); PerformLayout(); }
+        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (Visible) PerformLayout(); }
 
         protected override void OnPaint(PaintEventArgs e) => e.Graphics.Clear(Color.White);
     }

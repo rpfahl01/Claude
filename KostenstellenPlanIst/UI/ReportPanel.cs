@@ -22,6 +22,7 @@ namespace PlanIst.UI
         private readonly MacButton comment = new MacButton { Text = "Kommentar…", Glyph = Glyph.Comment };
         private readonly MacButton png = new MacButton { Text = "Als PNG sichern…", Glyph = Glyph.Image };
         private int? upToOverride;
+        private bool showGroups;
         private bool updating;
 
         public event Action<Selection> SelectionPicked;
@@ -135,7 +136,8 @@ namespace PlanIst.UI
         private void UpdateVisibility()
         {
             var o = View.Options;
-            groups.Visible = o.View == ReportView.Comparison && o.Sel.Kind == SelKind.All;
+            showGroups = o.View == ReportView.Comparison && o.Sel.Kind == SelKind.All;
+            groups.Visible = showGroups;
             PerformLayout();
         }
 
@@ -215,12 +217,13 @@ namespace PlanIst.UI
         protected override void OnLayout(LayoutEventArgs e)
         {
             base.OnLayout(e);
+            if (View == null) return;
             int pad = S(22), h = S(28), gap = S(8);
             int x = pad, y = S(14);
             int maxX = Width - pad;
             void Place(Control c, int w)
             {
-                if (!c.Visible) return;
+                if (c == groups && !showGroups) return;
                 if (x + w > maxX && x > pad) { x = pad; y += h + S(8); }
                 c.Bounds = new Rectangle(x, y, w, h);
                 x += w + gap;
@@ -252,6 +255,7 @@ namespace PlanIst.UI
         }
 
         protected override void OnDpiChangedAfterParent(EventArgs e) { base.OnDpiChangedAfterParent(e); PerformLayout(); }
+        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (Visible) PerformLayout(); }
 
         protected override void OnPaint(PaintEventArgs e)
         {

@@ -50,8 +50,8 @@ namespace PlanIst.UI
 
         private int HeadH => S(34);
         private int RowH => S(38);
-        private int LabelW => S(104);
-        private int YearW => Math.Max(S(96), (Width - LabelW) / 11);
+        private int LabelW => S(88);
+        private int YearW => Math.Max(S(92), (Width - LabelW) / 12);
         private float MonthW => (Width - LabelW - YearW - S(1)) / 12f;
         private int TableH => HeadH + RowNames.Length * RowH;
 
@@ -118,8 +118,8 @@ namespace PlanIst.UI
         {
             var g = e.Graphics;
             g.Clear(Color.White);
-            var f = Theme.UiFont(this, 13.5f);
-            var fb = Theme.UiFont(this, 13.5f, FontStyle.Bold);
+            var f = Theme.UiFont(this, 12.5f);
+            var fb = Theme.UiFont(this, 12.5f, FontStyle.Bold);
             var fh = Theme.UiFont(this, 12.5f, FontStyle.Bold);
             using var line = new Pen(Theme.GridLine);
             using var strong = new Pen(Color.FromArgb(200, 200, 206));
@@ -129,7 +129,7 @@ namespace PlanIst.UI
             {
                 var r = new Rectangle(CellRect(0, c).X, 0, CellRect(0, c).Width, HeadH);
                 if (c == 13) using (var b = new SolidBrush(Color.FromArgb(244, 244, 246))) g.FillRectangle(b, r);
-                Theme.DrawText(g, c == 13 ? "Jahr " + Year : Fmt.MonthShort[c], fh, Theme.SecondaryText, new Rectangle(r.X, r.Y, r.Width - S(10), r.Height),
+                Theme.DrawText(g, c == 13 ? "Jahr " + Year : Fmt.MonthShort[c], fh, Theme.SecondaryText, new Rectangle(r.X, r.Y, r.Width - S(8), r.Height),
                     TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
             }
             g.DrawLine(strong, 0, HeadH - 1, Width, HeadH - 1);
@@ -149,7 +149,7 @@ namespace PlanIst.UI
                         using (var b = new SolidBrush(Theme.AccentSoft)) g.FillRectangle(b, rc);
                     if (c == 0)
                     {
-                        Theme.DrawText(g, RowNames[r], r < EditRows ? fb : f, r < EditRows ? Theme.Text : Theme.SecondaryText, new Rectangle(rc.X + S(12), rc.Y, rc.Width - S(12), rc.Height),
+                        Theme.DrawText(g, RowNames[r], r < EditRows ? fb : f, r < EditRows ? Theme.Text : Theme.SecondaryText, new Rectangle(rc.X + S(10), rc.Y, rc.Width - S(10), rc.Height),
                             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
                         continue;
                     }
@@ -170,7 +170,7 @@ namespace PlanIst.UI
                         }
                         else text = Fmt.Euro(v);
                     }
-                    Theme.DrawText(g, text, c == 13 && r < EditRows ? fb : f, col, new Rectangle(rc.X + S(4), rc.Y, rc.Width - S(14), rc.Height),
+                    Theme.DrawText(g, text, c == 13 && r < EditRows ? fb : f, col, new Rectangle(rc.X + S(2), rc.Y, rc.Width - S(8), rc.Height),
                         TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
                 }
                 int y = HeadH + (r + 1) * RowH - 1;

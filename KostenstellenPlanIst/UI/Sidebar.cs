@@ -126,6 +126,7 @@ namespace PlanIst.UI
         protected override void OnLayout(LayoutEventArgs e)
         {
             base.OnLayout(e);
+            if (area == null || AddButton == null || RemoveButton == null) return;
             int bar = Theme.S(this, 36);
             area.Bounds = new Rectangle(0, 0, Width, Height - bar);
             int b = Theme.S(this, 28);

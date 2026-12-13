@@ -123,9 +123,16 @@ namespace PlanIst.Model
 
         public static double Scaled(double v, Unit u) => v / Divisor(u);
 
+        /// <summary>Kaufmännisch runden (0,35 → 0,4), ohne Binärfehler.</summary>
+        public static double R(double v, int d)
+        {
+            if (double.IsNaN(v) || double.IsInfinity(v) || Math.Abs(v) > 7.9e27) return Math.Round(v, d);
+            return (double)Math.Round((decimal)v, d, MidpointRounding.AwayFromZero);
+        }
+
         public static string Num(double v, Unit u)
         {
-            var r = Math.Round(Scaled(v, u), Decimals(u));
+            var r = R(Scaled(v, u), Decimals(u));
             if (r == 0) r = 0; // -0 vermeiden
             var s = Math.Abs(r).ToString("N" + Decimals(u), De);
             return r < 0 ? Minus + s : s;
@@ -133,7 +140,7 @@ namespace PlanIst.Model
 
         public static string Signed(double v, Unit u)
         {
-            var r = Math.Round(Scaled(v, u), Decimals(u));
+            var r = R(Scaled(v, u), Decimals(u));
             if (r == 0) return Math.Abs(r).ToString("N" + Decimals(u), De);
             return (r > 0 ? "+" : Minus) + Math.Abs(r).ToString("N" + Decimals(u), De);
         }
@@ -141,14 +148,14 @@ namespace PlanIst.Model
         public static string Pct(double? p)
         {
             if (!p.HasValue) return "–";
-            var r = Math.Round(p.Value, 1);
+            var r = R(p.Value, 1);
             if (r == 0) return "0,0";
             return (r > 0 ? "+" : Minus) + Math.Abs(r).ToString("N1", De);
         }
 
         /// <summary>Gerundet keine Abweichung → neutral.</summary>
-        public static bool IsZero(double v, Unit u) => Math.Round(Scaled(v, u), Decimals(u)) == 0;
-        public static bool IsZeroPct(double? p) => !p.HasValue || Math.Round(p.Value, 1) == 0;
+        public static bool IsZero(double v, Unit u) => R(Scaled(v, u), Decimals(u)) == 0;
+        public static bool IsZeroPct(double? p) => !p.HasValue || R(p.Value, 1) == 0;
 
         /// <summary>Eingabewerte in Euro (Erfassung).</summary>
         public static string Euro(double? v)
