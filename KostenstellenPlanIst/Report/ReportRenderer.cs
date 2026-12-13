@@ -668,12 +668,21 @@ namespace PlanIst.Report
             float hintW = W(hint, F(11.5f));
             float markerSpace = S(30);
             float cellsRight = yearRect.Right - markerSpace - hintW - S(20);
-            bool showHint = !compact || cellsRight - bx > cells.Count * S(90);
-            if (!showHint) cellsRight = yearRect.Right - markerSpace;
-            float cellW = Math.Min(S(150), Math.Max(S(70), (cellsRight - bx) / Math.Max(1, cells.Count)));
+            var widths = new System.Collections.Generic.List<float>();
+            float sum = 0;
             foreach (var (label, value, color, bold) in cells)
             {
-                if (bx + cellW > cellsRight + S(4)) break;
+                float cwid = compact ? W(label, F(11.5f)) + S(6) + W(value, F(13, bold))
+                                     : Math.Max(W(label, F(11.5f)), W(value, F(14, bold)));
+                widths.Add(cwid);
+                sum += cwid;
+            }
+            bool showHint = sum + (cells.Count - 1) * S(16) <= cellsRight - bx;
+            if (!showHint) cellsRight = yearRect.Right - markerSpace;
+            float cellGap = cells.Count > 1 ? Math.Max(S(4), Math.Min(S(80), (cellsRight - bx - sum) / (cells.Count - 1))) : 0;
+            for (int i = 0; i < cells.Count; i++)
+            {
+                var (label, value, color, bold) = cells[i];
                 if (compact)
                 {
                     Text(label, F(11.5f), Grey, bx, cy, StringAlignment.Near, StringAlignment.Center);
@@ -684,7 +693,7 @@ namespace PlanIst.Report
                     Text(label, F(11.5f), Grey, bx, cy - S(1), StringAlignment.Near, StringAlignment.Far);
                     Text(value, F(14, bold), color, bx, cy + S(1), StringAlignment.Near, StringAlignment.Near);
                 }
-                bx += cellW;
+                bx += widths[i] + cellGap;
             }
             if (showHint) Text(hint, F(11.5f), Grey, yearRect.Right - markerSpace, cy, StringAlignment.Far, StringAlignment.Center);
             RequestMarker(obj, 0, new PointF(yearRect.Right - S(15), cy));
