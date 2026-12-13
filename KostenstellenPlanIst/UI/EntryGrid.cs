@@ -170,13 +170,6 @@ namespace PlanIst.UI
                         }
                         else text = Fmt.Euro(v);
                     }
-                    if (c == 13 && (r == 2 || r == 3) && text != "")
-                    {
-                        int last = 0;
-                        for (int m = 12; m >= 1; m--) if (Ist[m].HasValue) { last = m; break; }
-                        Theme.DrawText(g, Fmt.Range(1, last), Theme.UiFont(this, 11), Theme.Tertiary, new Rectangle(rc.X + S(6), rc.Y, rc.Width, rc.Height),
-                            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
-                    }
                     Theme.DrawText(g, text, c == 13 && r < EditRows ? fb : f, col, new Rectangle(rc.X + S(2), rc.Y, rc.Width - S(8), rc.Height),
                         TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
                 }
@@ -197,12 +190,22 @@ namespace PlanIst.UI
                 using var p = new Pen(Theme.Accent, Sf(2));
                 g.DrawRectangle(p, rc.X + Sf(1), rc.Y + Sf(1), rc.Width - Sf(2.5f), rc.Height - Sf(2.5f));
             }
+            // Hinweis zum Zeitraum der Jahresabweichung unter der Jahresspalte
+            int lastIst = 0;
+            for (int m = 12; m >= 1; m--) if (Ist[m].HasValue) { lastIst = m; break; }
+            if (lastIst > 0 && lastIst < 12)
+            {
+                var yc = CellRect(0, 13);
+                Theme.DrawText(g, "Δ " + Fmt.Range(1, lastIst), Theme.UiFont(this, 11.5f), Theme.SecondaryText, new Rectangle(yc.X, TableH + S(10), yc.Width - S(8), S(22)),
+                    TextFormatFlags.Right | TextFormatFlags.Top | TextFormatFlags.SingleLine);
+            }
+            int hintW = Width - S(24) - (lastIst > 0 && lastIst < 12 ? CellRect(0, 13).Width : 0);
             if (!Editable)
                 Theme.DrawText(g, "Summe der Auswahl – zur Eingabe links eine Kostenstelle wählen.", Theme.UiFont(this, 12.5f), Theme.SecondaryText,
-                    new Rectangle(S(12), TableH + S(10), Width - S(24), S(22)), TextFormatFlags.Left | TextFormatFlags.Top);
+                    new Rectangle(S(12), TableH + S(10), hintW, S(22)), TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.EndEllipsis);
             else
                 Theme.DrawText(g, "Eingabe direkt in den Zellen · Enter/Tab übernimmt · Entf löscht · Strg+C / Strg+V kopiert und fügt ein (auch aus Excel)",
-                    Theme.UiFont(this, 12), Theme.Tertiary, new Rectangle(S(12), TableH + S(10), Width - S(24), S(22)), TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.EndEllipsis);
+                    Theme.UiFont(this, 12), Theme.Tertiary, new Rectangle(S(12), TableH + S(10), hintW, S(22)), TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.EndEllipsis);
         }
 
         public int PreferredHeight => TableH + S(40);
