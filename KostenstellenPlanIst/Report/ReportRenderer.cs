@@ -931,7 +931,9 @@ namespace PlanIst.Report
                     var c = ds.FindComment(r.Object, o.Year, r.Month);
                     if (c != null)
                     {
-                        TextBox(c.Text.Replace("\n", " · "), F(12), Ink, RectangleF.FromLTRB(x3 + S(26), y, R.Right, y + rh), StringAlignment.Near, StringAlignment.Center);
+                        using (var cb = new SolidBrush(Ink))
+                        using (var csf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit })
+                            g.DrawString(c.Text.Replace("\n", " · "), F(11.5f), cb, RectangleF.FromLTRB(x3 + S(26), y + S(1), R.Right, y + rh - S(1)), csf);
                         markerRequests.Add((c, new PointF(x3 + S(12), yc)));
                     }
                     res.Points.Add(new HitPoint { Rect = rowRect, Object = r.Object, Month = r.Month, Label = r.Label });
