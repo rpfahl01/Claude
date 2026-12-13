@@ -33,7 +33,7 @@ namespace PlanIst
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 Application.SetColorMode(SystemColorMode.Classic);
-                return uninstall ? UI.Installer.RunUninstall() : UI.Installer.RunInstall();
+                return uninstall ? UI.Installer.RunUninstall() : UI.Installer.RunInstall(args.Any(a => a.Equals("--quiet", StringComparison.OrdinalIgnoreCase)));
             }
 
             var opts = CliArgs.Parse(args, out var error);

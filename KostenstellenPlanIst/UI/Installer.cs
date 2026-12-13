@@ -28,16 +28,16 @@ namespace PlanIst.UI
         public static bool IsSetupExe =>
             Path.GetFileNameWithoutExtension(Environment.ProcessPath ?? "").IndexOf("setup", StringComparison.OrdinalIgnoreCase) >= 0;
 
-        public static int RunInstall()
+        public static int RunInstall(bool quiet = false)
         {
             using var d = new InstallDialog();
-            if (d.ShowDialog() != DialogResult.OK) return 1;
+            if (!quiet && d.ShowDialog() != DialogResult.OK) return 1;
             try
             {
                 if (OtherInstanceRunning())
                 {
-                    Dialogs.Message(null, "Kostenstellen PlanIst läuft noch", "Bitte die App schließen und die Installation erneut starten.", DialogIcon.Warning);
-                    return 1;
+                    if (!quiet) Dialogs.Message(null, "Kostenstellen PlanIst läuft noch", "Bitte die App schließen und die Installation erneut starten.", DialogIcon.Warning);
+                    return 3;
                 }
                 Directory.CreateDirectory(InstallDir);
                 var src = Environment.ProcessPath;
@@ -57,13 +57,14 @@ namespace PlanIst.UI
                           (d.Desktop ? "\n\nAuf dem Desktop liegt die Verknüpfung „Kostenstellen PlanIst“." : "") +
                           "\n\nDeine Daten liegen in\n" + DataStore.DefaultFolder +
                           "\nUm Daten von einem anderen Rechner zu übernehmen, kopiere dort den Ordner „Kostenstellen PlanIst“ aus „Dokumente“ an dieselbe Stelle hier – bei geschlossener App.";
+                if (quiet) return 0;
                 Dialogs.Message(null, "Installation abgeschlossen", msg);
                 if (d.StartAfter) Process.Start(new ProcessStartInfo(InstalledExe) { UseShellExecute = true, WorkingDirectory = InstallDir });
                 return 0;
             }
             catch (Exception ex)
             {
-                Dialogs.Message(null, "Installation fehlgeschlagen", ex.Message, DialogIcon.Error);
+                if (!quiet) Dialogs.Message(null, "Installation fehlgeschlagen", ex.Message, DialogIcon.Error);
                 return 2;
             }
         }
