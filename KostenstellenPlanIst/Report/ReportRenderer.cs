@@ -273,12 +273,6 @@ namespace PlanIst.Report
                 if (o.DragComment == c) off = new PointF(c.Dx + o.DragDelta.X, c.Dy + o.DragDelta.Y);
                 var center = new PointF(def.X + S(off.X), def.Y + S(off.Y));
                 float rad = S(9);
-                // Verbindungslinie zur Standardposition, wenn verschoben
-                if (Math.Abs(off.X) > 0.5f || Math.Abs(off.Y) > 0.5f)
-                {
-                    using var p = new Pen(Color.FromArgb(150, MarkerColor), S(1)) { DashStyle = DashStyle.Dot };
-                    g.DrawLine(p, def, center);
-                }
                 DrawMarker(center, rad, n, o.Interactive && o.SelComment == c);
                 res.Markers.Add(new MarkerHit { Comment = c, Center = center, DefaultCenter = def, Radius = rad, Number = n });
             }
@@ -288,7 +282,6 @@ namespace PlanIst.Report
             {
                 float fy = area.Bottom - footerH + S(12);
                 int maxLines = (int)((footerH - S(14)) / footerLine);
-                Line(LightLine, S(1), area.Left, fy - S(6), area.Right, fy - S(6));
                 for (int i = 0; i < ordered.Count && i < maxLines; i++)
                 {
                     var c = ordered[i].c;
