@@ -247,8 +247,8 @@ namespace PlanIst.Report
             float footerLine = S(19);
             float footerH = 0;
             // Monatsverlauf: Kommentare rechts neben dem Diagramm
-            bool side = rows == null && commentCount > 0 && area.Width > S(760);
-            float sideW = side ? Math.Clamp(area.Width * 0.24f, S(210), S(340)) : 0;
+            bool side = rows == null && commentCount > 0 && area.Width > S(560);
+            float sideW = side ? Math.Clamp(area.Width * 0.24f, S(180), S(340)) : 0;
             if (commentCount > 0 && !side)
             {
                 int maxLines = Math.Max(1, (int)((area.Bottom - y) * 0.28f / footerLine));
