@@ -87,7 +87,7 @@ namespace PlanIst.UI
             {
                 Options.SelComment = m.Comment;
                 Options.SelObject = m.Comment.Object; Options.SelMonth = m.Comment.Month;
-                if (e.Button == MouseButtons.Left)
+                if (e.Button == MouseButtons.Left && Options.View == PlanIst.Report.ReportView.Monthly)
                 {
                     dragComment = m.Comment; dragStart = e.Location; dragMoved = false;
                     Capture = true;

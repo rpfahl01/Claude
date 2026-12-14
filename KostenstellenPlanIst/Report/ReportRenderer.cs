@@ -274,7 +274,8 @@ namespace PlanIst.Report
             foreach (var (c, def) in ordered)
             {
                 n++;
-                var off = new PointF(c.Dx, c.Dy);
+                // Verschieben gilt nur im Monatsverlauf; in den Balkenansichten steht die Marke am Kommentar
+                var off = o.View == ReportView.Monthly ? new PointF(c.Dx, c.Dy) : PointF.Empty;
                 if (o.DragComment == c) off = new PointF(c.Dx + o.DragDelta.X, c.Dy + o.DragDelta.Y);
                 float rad = S(9);
                 // Versatz gilt ab der Standardposition; die Marke bleibt immer im Diagrammbereich
