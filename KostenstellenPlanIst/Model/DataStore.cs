@@ -228,8 +228,7 @@ namespace PlanIst.Model
 
                 var tmp = FilePath + ".tmp";
                 File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
-                if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null, true);
-                else File.Move(tmp, FilePath);
+                ReplaceWithRetry(tmp, FilePath);
                 LastSaveError = null;
                 return true;
             }
@@ -237,6 +236,31 @@ namespace PlanIst.Model
             {
                 LastSaveError = ex.Message;
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// Ersetzt die Datei atomar. Synchronisierte Ordner (z. B. OneDrive) sperren die Datei manchmal kurz:
+        /// dann erneut versuchen und zuletzt die Datei direkt überschreiben.
+        /// </summary>
+        private static void ReplaceWithRetry(string tmp, string target)
+        {
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    if (File.Exists(target)) File.Replace(tmp, target, null, true);
+                    else File.Move(tmp, target);
+                    return;
+                }
+                catch (IOException) when (attempt < 4) { System.Threading.Thread.Sleep(120 * (attempt + 1)); }
+                catch (UnauthorizedAccessException) when (attempt < 4) { System.Threading.Thread.Sleep(120 * (attempt + 1)); }
+                catch (Exception) when (attempt >= 4 && File.Exists(tmp))
+                {
+                    File.Copy(tmp, target, true);
+                    File.Delete(tmp);
+                    return;
+                }
             }
         }
 

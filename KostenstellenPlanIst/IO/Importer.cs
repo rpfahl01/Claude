@@ -257,7 +257,9 @@ namespace PlanIst.IO
 
         public static List<List<Cell>> ReadCsv(string path)
         {
-            var bytes = File.ReadAllBytes(path);
+            byte[] bytes;
+            using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var ms = new MemoryStream()) { fs.CopyTo(ms); bytes = ms.ToArray(); }
             string text;
             try { text = new UTF8Encoding(false, true).GetString(bytes); }
             catch (DecoderFallbackException) { text = Encoding.Latin1.GetString(bytes); }
