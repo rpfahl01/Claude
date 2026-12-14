@@ -177,6 +177,15 @@ namespace PlanIst.Model
         }
 
         /// <summary>Robustes Einlesen von Zahlen (deutsch oder invariant).</summary>
+        /// <summary>Ein einzelner Punkt wie in „20.000“ ist ein Tausenderpunkt (deutsche Schreibweise), „1.5“ bleibt eine Dezimalzahl.</summary>
+        private static bool IsThousandsDot(string s, int dot)
+        {
+            var head = s.Substring(0, dot).TrimStart('-', '+');
+            var tail = s.Substring(dot + 1);
+            return head.Length >= 1 && head.Length <= 3 && head[0] != '0' && head.All(char.IsDigit)
+                && tail.Length == 3 && tail.All(char.IsDigit);
+        }
+
         public static bool TryParseNumber(string s, out double v)
         {
             v = 0;
@@ -198,6 +207,7 @@ namespace PlanIst.Model
                 norm = s.Count(c => c == ',') > 1 ? s.Replace(",", "") : s.Replace(',', '.');
             }
             else if (lastDot >= 0 && s.Count(c => c == '.') > 1) norm = s.Replace(".", "");
+            else if (lastDot >= 0 && IsThousandsDot(s, lastDot)) norm = s.Replace(".", "");
             else norm = s;
             if (!double.TryParse(norm, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) return false;
             if (double.IsNaN(v) || double.IsInfinity(v)) return false;

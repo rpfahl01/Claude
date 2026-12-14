@@ -210,6 +210,8 @@ namespace PlanIst.Report
             string wer = o.Sel.Title(ds);
             if (o.View == ReportView.Comparison) rows = ComparisonRows(ref wer);
             else if (o.View == ReportView.Largest) rows = LargestRows();
+            // Vergleich einer Einzel-KST zeigt ihre Gruppe: Kacheln passend zum Titel
+            if (o.View == ReportView.Comparison && o.Sel.Kind == SelKind.Cost) an = Analysis.Of(ds, comparisonBasis, o.Year, o.UpTo);
 
             // Titelblock (IBCS: Wer, Was, Wann)
             string scen, wann;
@@ -274,8 +276,11 @@ namespace PlanIst.Report
                 n++;
                 var off = new PointF(c.Dx, c.Dy);
                 if (o.DragComment == c) off = new PointF(c.Dx + o.DragDelta.X, c.Dy + o.DragDelta.Y);
-                var center = new PointF(def.X + S(off.X), def.Y + S(off.Y));
                 float rad = S(9);
+                // Versatz gilt ab der Standardposition; die Marke bleibt immer im Diagrammbereich
+                var center = new PointF(
+                    Math.Clamp(def.X + S(off.X), chart.Left + rad, Math.Max(chart.Left + rad, chart.Right - rad)),
+                    Math.Clamp(def.Y + S(off.Y), chart.Top + rad, Math.Max(chart.Top + rad, chart.Bottom - rad)));
                 DrawMarker(center, rad, n, o.Interactive && o.SelComment == c);
                 res.Markers.Add(new MarkerHit { Comment = c, Center = center, DefaultCenter = def, Radius = rad, Number = n });
             }
@@ -433,7 +438,7 @@ namespace PlanIst.Report
             {
                 Tile(new RectangleF(r.Left + 3 * (w + gap), r.Top, w, r.Height),
                     "AC gegen Vorjahr (PY " + (o.Year - 1) + ")", "–",
-                    new[] { (an.AcMonths == 0 ? "noch keine Ist-Werte" : "keine Vorjahreswerte zum Vergleich", Grey) }, null);
+                    new[] { (an.AcMonths == 0 ? "noch keine Ist-Werte" : "Vorjahr fehlt", Grey) }, null);
             }
         }
 
@@ -732,6 +737,8 @@ namespace PlanIst.Report
             };
         }
 
+        private Selection comparisonBasis;
+
         private List<RowItem> ComparisonRows(ref string wer)
         {
             var rows = new List<RowItem>();
@@ -742,6 +749,7 @@ namespace PlanIst.Report
                 basis = k == null || string.IsNullOrEmpty(k.Group) ? Selection.Ungrouped : Selection.Group(k.Group);
                 wer = basis.Title(ds);
             }
+            comparisonBasis = basis;
             if (basis.Kind == SelKind.All && o.ByGroups)
             {
                 foreach (var gname in ds.Groups)
@@ -787,7 +795,7 @@ namespace PlanIst.Report
                 foreach (var k in o.Sel.Members(ds))
                 {
                     var r = RowFor(k.Display, "K:" + k.Nr, new[] { k });
-                    if (r.HasAc) items.Add(r);
+                    if (r.HasAc || r.HasPl) items.Add(r); // ohne Ist: Abweichung = −Plan, wie in der Summe
                 }
             }
             items = items.OrderByDescending(r => Math.Abs(r.Delta)).ThenBy(r => r.Label).ToList();
@@ -852,11 +860,20 @@ namespace PlanIst.Report
                 pPos = Math.Max(pPos, r.Pct.Value); pNeg = Math.Max(pNeg, -r.Pct.Value);
             }
 
-            float labelW = Math.Clamp(R.Width * 0.2f, S(130), S(250));
-            float commentW = Math.Clamp(R.Width * 0.2f, S(120), S(300));
-            float pinsW = Math.Clamp(R.Width * 0.14f, S(110), S(190));
+            bool narrow = R.Width < S(820);
+            float labelW = Math.Clamp(R.Width * 0.2f, narrow ? S(100) : S(130), S(250));
+            float commentW = Math.Clamp(R.Width * 0.2f, narrow ? S(90) : S(120), S(300));
+            float pinsW = Math.Clamp(R.Width * 0.14f, narrow ? S(90) : S(110), S(190));
             float colGap = S(14);
+            // Platz für Wertbeschriftungen nach der breitesten tatsächlichen Zahl
             float valLbl = S(62);
+            foreach (var r in all)
+            {
+                var fnt = F(11.5f, r.IsTotal || r.Bold);
+                valLbl = Math.Max(valLbl, W(Fmt.Num(r.Ac, u), fnt) + S(8));
+                if (r.HasAc) valLbl = Math.Max(valLbl, W(Fmt.Signed(r.Delta, u), fnt) + S(8));
+            }
+            valLbl = Math.Min(valLbl, S(110));
             float x0 = R.Left + labelW + colGap;
             float x3 = R.Right - commentW;
             float pinsLeft = x3 - colGap - pinsW;
@@ -919,7 +936,7 @@ namespace PlanIst.Report
                 // AC/PL-Balken
                 float bh = Math.Min(rh * 0.52f, S(18));
                 float poff = bh * 0.28f;
-                float maxLen = barsMax + valLbl * 0.6f;
+                float maxLen = barsMax;
                 bool broken = false;
                 float Len(double v) { float l = (float)(Math.Max(0, v) * s); if (l > maxLen + S(1)) { broken = true; return maxLen; } return l; }
                 float lpl = Len(r.Pl), lac = r.HasAc ? Len(r.Ac) : 0;
