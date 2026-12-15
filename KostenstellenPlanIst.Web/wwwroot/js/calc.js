@@ -215,12 +215,12 @@ export const Fmt = {
   isZero: (v, u) => Fmt.R(Fmt.scaled(v, u), Fmt.decimals(u)) === 0,
   isZeroPct: p => p == null || Fmt.R(p, 1) === 0,
 
-  /** Eingabewerte in Euro (Erfassung). */
+  /** Eingabewerte in Euro (Erfassung), immer mit 2 Nachkommastellen. */
   euro(v) {
     if (v == null) return '';
-    const whole = Math.abs(v - Math.round(v)) < 0.005;
-    const s = nf(whole ? 0 : 2).format(Math.abs(whole ? Math.round(v) : v));
-    return v < -0.004 ? MINUS + s : s;
+    const r = Fmt.R(v, 2);
+    const s = nf(2).format(Math.abs(r));
+    return r < 0 ? MINUS + s : s;
   },
 
   /** Zahl zum Bearbeiten (ohne Tausenderpunkte). */

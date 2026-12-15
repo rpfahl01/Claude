@@ -130,7 +130,7 @@ export function createEntry(root, { onYear, costs }) {
         } else {
           const v = value(r, c);
           if (r === 2) {
-            txt = v != null ? (Math.abs(v) < 0.005 ? '0' : (v > 0 ? '+' : '') + Fmt.euro(v)) : '';
+            txt = v != null ? (Math.abs(v) < 0.005 ? Fmt.euro(0) : (v > 0 ? '+' : '') + Fmt.euro(v)) : '';
             if (v != null) cls = goodBad(v, Math.abs(v) < 0.5);
           } else txt = Fmt.euro(v);
         }
