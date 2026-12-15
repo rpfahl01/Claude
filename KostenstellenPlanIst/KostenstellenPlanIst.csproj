@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>PlanIst</RootNamespace>
+    <AssemblyName>Kostenstellen PlanIst</AssemblyName>
+    <Product>Kostenstellen Plan-Ist</Product>
+    <AssemblyTitle>Kostenstellen Plan-Ist</AssemblyTitle>
+    <Version>1.0.0</Version>
+    <NeutralLanguage>de-DE</NeutralLanguage>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
+    <ForceDesignerDpiUnaware>true</ForceDesignerDpiUnaware>
+    <!-- Bauen auch unter Linux/macOS (nur Kompilieren, Ausführen nur unter Windows) -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- Veröffentlichung: eine EXE, win-x64, nicht self-contained -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>embedded</DebugType>
+    <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <PublishDir>$(MSBuildProjectDirectory)/publish/</PublishDir>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CA1416;WFO1000;WFO5001;WFAC010</NoWarn>
+  </PropertyGroup>
+
+  <!-- Installationsprogramm: dotnet publish -c Release -p:Setup=true
+       → setup\Kostenstellen PlanIst Setup.exe (self-contained, braucht auf dem Zielrechner kein .NET) -->
+  <PropertyGroup Condition="'$(Setup)' == 'true'">
+    <SelfContained>true</SelfContained>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeAllContentForSelfExtract>false</IncludeAllContentForSelfExtract>
+    <PublishDir>$(MSBuildProjectDirectory)/setup/</PublishDir>
+  </PropertyGroup>
+
+  <Target Name="RenameSetupExe" AfterTargets="Publish" Condition="'$(Setup)' == 'true'">
+    <Copy SourceFiles="$(PublishDir)$(AssemblyName).exe" DestinationFiles="$(PublishDir)$(AssemblyName) Setup.exe" />
+    <Delete Files="$(PublishDir)$(AssemblyName).exe" />
+    <Message Importance="high" Text="Installationsprogramm: $(PublishDir)$(AssemblyName) Setup.exe" />
+  </Target>
+
+  <ItemGroup>
+    <EmbeddedResource Include="app.ico" LogicalName="PlanIst.app.ico" />
+  </ItemGroup>
+
+</Project>

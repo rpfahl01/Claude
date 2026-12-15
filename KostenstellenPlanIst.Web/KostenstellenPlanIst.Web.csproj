@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    Website zu „Kostenstellen PlanIst“. Nutzt Datenmodell, Datendatei, Import und Export
+    der Desktop-App direkt (verlinkte Quelldateien), damit Berechnung und Dateiformat identisch sind.
+    Läuft unter Windows, macOS und Linux (auch im Container).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- läuft auch, wenn nur eine neuere .NET-Version (z. B. 11) installiert ist -->
+    <RollForward>Major</RollForward>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>PlanIst.Web</RootNamespace>
+    <AssemblyName>KostenstellenPlanIst.Web</AssemblyName>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../KostenstellenPlanIst/Model/*.cs" Link="App/Model/%(Filename)%(Extension)" />
+    <Compile Include="../KostenstellenPlanIst/IO/*.cs" Link="App/IO/%(Filename)%(Extension)" />
+    <None Include="../KostenstellenPlanIst/beispiel/Kostenstellen PlanIst-daten.txt" Link="beispiel/Kostenstellen PlanIst-daten.txt"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
