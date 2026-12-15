@@ -1,0 +1,30 @@
+# Fly.io-Konfiguration für die Website (Kostenstellen PlanIst).
+# Einmalig: fly launch --no-deploy --copy-config --name <app-name> --region fra
+#           fly volumes create planist_daten --region fra --size 1
+#           fly secrets set PLANIST_BENUTZER=... PLANIST_PASSWORT=...
+# Danach:   fly deploy
+app = "plankontor-planist"
+primary_region = "fra"
+
+[build]
+  dockerfile = "KostenstellenPlanIst.Web/Dockerfile"
+
+[env]
+  PLANIST_DATEN = "/daten/Kostenstellen PlanIst-daten.txt"
+
+# Datendatei auf einem dauerhaften Volume (bleibt bei neuen Versionen erhalten)
+[[mounts]]
+  source = "planist_daten"
+  destination = "/daten"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
