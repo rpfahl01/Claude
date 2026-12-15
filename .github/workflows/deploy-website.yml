@@ -31,8 +31,9 @@ jobs:
       - name: Website bauen
         run: dotnet build KostenstellenPlanIst.Web -c Release
       - name: Server starten und Startseite prüfen
+        working-directory: KostenstellenPlanIst.Web
         run: |
-          dotnet KostenstellenPlanIst.Web/bin/Release/net10.0/KostenstellenPlanIst.Web.dll --urls http://localhost:5080 --daten "$RUNNER_TEMP/test-daten.txt" &
+          dotnet bin/Release/net10.0/KostenstellenPlanIst.Web.dll --urls http://localhost:5080 --daten "$RUNNER_TEMP/test-daten.txt" &
           for i in $(seq 1 30); do curl -sf http://localhost:5080/api/data > /dev/null && break; sleep 1; done
           curl -sf http://localhost:5080/ | grep -q "Kostenstellen Plan-Ist"
           curl -sf http://localhost:5080/api/data | grep -q '"groups"'
