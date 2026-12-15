@@ -55,6 +55,12 @@ namespace PlanIst.Web
                     if (BasicAuthOk(ctx, user, pass)) { await next(); return; }
                     ctx.Response.Headers["WWW-Authenticate"] = "Basic realm=\"Kostenstellen PlanIst\", charset=\"UTF-8\"";
                     ctx.Response.StatusCode = 401;
+                    // sichtbarer Hinweis, falls der Browser kein Anmeldefenster zeigt oder es abgebrochen wurde
+                    ctx.Response.ContentType = "text/html; charset=utf-8";
+                    await ctx.Response.WriteAsync("<!DOCTYPE html><html lang=\"de\"><meta charset=\"utf-8\"><title>Anmeldung erforderlich</title>" +
+                        "<body style=\"font-family:Segoe UI,system-ui,sans-serif;padding:40px;color:#1d1d1f\"><h2>Anmeldung erforderlich</h2>" +
+                        "<p>Diese Seite ist mit Benutzername und Passwort geschützt. Bitte die Seite neu laden und im Anmeldefenster des Browsers anmelden.</p>" +
+                        "<p style=\"color:#6e6e73\">Erscheint kein Anmeldefenster, die Adresse direkt in Chrome, Edge, Firefox oder Safari öffnen (nicht in der Vorschau einer App).</p></body></html>");
                 });
 
             app.UseDefaultFiles();
