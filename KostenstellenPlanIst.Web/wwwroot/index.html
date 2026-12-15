@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kostenstellen Plan-Ist</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="titlebar">
+    <button class="tb-btn" id="sidebarToggle" title="Seitenleiste ein-/ausblenden (Strg+B)" aria-label="Seitenleiste ein-/ausblenden">
+      <svg viewBox="0 0 20 20" width="18" height="18"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="7.5" y1="3.5" x2="7.5" y2="16.5" stroke="currentColor" stroke-width="1.5"/></svg>
+    </button>
+    <div class="tb-context" id="contextText"></div>
+    <div class="segmented" id="modeSwitch" role="tablist" title="Erfassung (Strg+1) | Auswertung (Strg+2)">
+      <button role="tab" data-mode="0">Erfassung</button>
+      <button role="tab" data-mode="1">Auswertung</button>
+    </div>
+    <div class="tb-right">
+      <button class="btn" id="importBtn" title="Ist-Werte aus .xlsx, .xlsm oder .csv importieren (Strg+I)">Importieren…</button>
+      <button class="btn" id="exportBtn" title="Alle Plan- und Ist-Werte nach .xlsx exportieren (Strg+E)">Exportieren…</button>
+      <button class="tb-btn" id="helpBtn" title="Tastenkürzel und Hinweise" aria-label="Hilfe">?</button>
+    </div>
+  </header>
+  <div class="main">
+    <aside class="sidebar" id="sidebar">
+      <div class="sb-list" id="sbList" tabindex="0" role="listbox" aria-label="Kostenstellen"></div>
+      <div class="sb-bar">
+        <button class="tb-btn" id="sbAdd" title="Neue Kostenstelle (Alt+N) oder neue Gruppe" aria-label="Neu">+</button>
+        <button class="tb-btn" id="sbRemove" title="Löschen" aria-label="Löschen">−</button>
+      </div>
+      <div class="splitter" id="splitter"></div>
+    </aside>
+    <main class="content">
+      <section id="entry" class="panel"></section>
+      <section id="report" class="panel"></section>
+    </main>
+  </div>
+  <input type="file" id="importFile" accept=".xlsx,.xlsm,.csv" hidden>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

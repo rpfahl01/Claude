@@ -8,6 +8,11 @@ International Business Communication Standards (IBCS). Oberfläche auf Deutsch.
   Checkbox, Seitenleiste, Dialoge) – keine `MessageBox`
 * High-DPI (PerMonitorV2), eigenes App-Symbol (`app.ico`)
 
+## Website
+
+Dieselben Funktionen gibt es auch im Browser: siehe `../KostenstellenPlanIst.Web/README.md`
+(lokal starten mit `start-website.cmd`).
+
 ## Bauen
 
 Voraussetzung: .NET 11 SDK. Zum Starten der EXE genügt die .NET 11 Desktop Runtime.

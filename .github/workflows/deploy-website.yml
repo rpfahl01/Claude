@@ -1,0 +1,51 @@
+# Veröffentlicht die Website (KostenstellenPlanIst.Web) bei Fly.io, sobald Änderungen in main landen.
+# Voraussetzung: Repository-Secret FLY_API_TOKEN (Deploy-Token der App plankontor-planist).
+name: Website veröffentlichen
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'KostenstellenPlanIst.Web/**'
+      - 'KostenstellenPlanIst/Model/**'
+      - 'KostenstellenPlanIst/IO/**'
+      - 'KostenstellenPlanIst/beispiel/**'
+      - 'fly.toml'
+      - '.dockerignore'
+      - '.github/workflows/deploy-website.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-website
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Bauen und prüfen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Website bauen
+        run: dotnet build KostenstellenPlanIst.Web -c Release
+      - name: Server starten und Startseite prüfen
+        run: |
+          dotnet KostenstellenPlanIst.Web/bin/Release/net10.0/KostenstellenPlanIst.Web.dll --urls http://localhost:5080 --daten "$RUNNER_TEMP/test-daten.txt" &
+          for i in $(seq 1 30); do curl -sf http://localhost:5080/api/data > /dev/null && break; sleep 1; done
+          curl -sf http://localhost:5080/ | grep -q "Kostenstellen Plan-Ist"
+          curl -sf http://localhost:5080/api/data | grep -q '"groups"'
+
+  deploy:
+    name: Bei Fly.io veröffentlichen
+    needs: build
+    runs-on: ubuntu-latest
+    environment: produktion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+      - name: Deploy
+        run: flyctl deploy --remote-only --ha=false
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
