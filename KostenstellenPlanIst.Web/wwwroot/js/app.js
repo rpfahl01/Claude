@@ -262,6 +262,15 @@ window.addEventListener('focus', () => { if (!dialogOpen()) refreshQuietly(); })
 
 applySidebar();
 setMode(state.mode);
+// Aktuelles Datum in der Kopfzeile (aktualisiert sich nach Mitternacht von selbst)
+function showToday() {
+  const d = new Date(), t = $('todayDate');
+  t.textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+  t.dateTime = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+showToday();
+setInterval(showToday, 60000);
+
 load().then(() => { setMode(state.mode); if (!sidebarHidden) $('sbList').focus(); }).catch(() => {
   document.querySelector('.content').append(el('div', { style: { padding: '40px', color: '#6e6e73' }, text: 'Die Daten konnten nicht geladen werden. Läuft der Server?' }));
 });
