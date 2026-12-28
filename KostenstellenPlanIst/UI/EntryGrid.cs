@@ -165,7 +165,7 @@ namespace PlanIst.UI
                         var v = Value(r, c);
                         if (r == 2)
                         {
-                            text = v.HasValue ? (Math.Abs(v.Value) < 0.005 ? "0" : (v > 0 ? "+" : "") + Fmt.Euro(v)) : "";
+                            text = v.HasValue ? (Math.Abs(v.Value) < 0.005 ? Fmt.Euro(0) : (v > 0 ? "+" : "") + Fmt.Euro(v)) : "";
                             if (v.HasValue) col = Math.Abs(v.Value) < 0.5 ? Theme.SecondaryText : ((Costs ? v < 0 : v > 0) ? Report.ReportRenderer.Good : Report.ReportRenderer.Bad);
                         }
                         else text = Fmt.Euro(v);
@@ -175,8 +175,9 @@ namespace PlanIst.UI
                     int inset = S(11), avail = rc.Width - S(2) - inset;
                     if (text != "" && Theme.Measure(text, cf).Width > avail)
                     {
-                        // wenig Platz: Rand verkleinern, ganze Euro bzw. Prozent ohne Einheit, notfalls kleinere Schrift
+                        // wenig Platz: Rand verkleinern, dann kleinere Schrift, erst zuletzt ganze Euro bzw. Prozent ohne Einheit
                         inset = S(3); avail = rc.Width - S(2) - inset;
+                        for (float px = 12; px >= 10 && Theme.Measure(text, cf).Width > avail; px -= 0.5f) cf = Theme.UiFont(this, px);
                         if (Theme.Measure(text, cf).Width > avail)
                         {
                             if (r == 3) text = Fmt.Pct(PctValue(c));
@@ -186,7 +187,7 @@ namespace PlanIst.UI
                                 var w = Math.Round(Math.Abs(v0), MidpointRounding.AwayFromZero);
                                 text = (w == 0 ? "" : v0 < 0 ? Fmt.Minus : r == 2 ? "+" : "") + w.ToString("N0", Fmt.De);
                             }
-                            for (float px = 12; px >= 9 && Theme.Measure(text, cf).Width > avail; px -= 0.5f) cf = Theme.UiFont(this, px);
+                            for (float px = 9.5f; px >= 9 && Theme.Measure(text, cf).Width > avail; px -= 0.5f) cf = Theme.UiFont(this, px);
                         }
                     }
                     Theme.DrawText(g, text, cf, col, new Rectangle(rc.X + S(2), rc.Y, avail, rc.Height),

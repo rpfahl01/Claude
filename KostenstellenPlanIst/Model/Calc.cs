@@ -157,14 +157,13 @@ namespace PlanIst.Model
         public static bool IsZero(double v, Unit u) => R(Scaled(v, u), Decimals(u)) == 0;
         public static bool IsZeroPct(double? p) => !p.HasValue || R(p.Value, 1) == 0;
 
-        /// <summary>Eingabewerte in Euro (Erfassung).</summary>
+        /// <summary>Eingabewerte in Euro (Erfassung), immer mit 2 Nachkommastellen.</summary>
         public static string Euro(double? v)
         {
             if (!v.HasValue) return "";
-            var d = v.Value;
-            bool whole = Math.Abs(d - Math.Round(d)) < 0.005;
-            var s = Math.Abs(d).ToString(whole ? "N0" : "N2", De);
-            return d < -0.004 ? Minus + s : s;
+            var r = R(v.Value, 2);
+            var s = Math.Abs(r).ToString("N2", De);
+            return r < 0 ? Minus + s : s;
         }
 
         public static readonly string[] MonthShort = { "", "Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez" };

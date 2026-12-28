@@ -40,6 +40,10 @@ Daten übertragen: Auf dem alten Rechner den Ordner `Dokumente\Kostenstellen Pla
 dem neuen Rechner an dieselbe Stelle legen (App dabei geschlossen). Die Daten bleiben bei Installation
 und Deinstallation unberührt.
 
+GitHub baut und prüft das Installationsprogramm bei jeder Änderung automatisch unter Windows (Workflow
+„Desktop-App bauen“, Artefakt `Kostenstellen-PlanIst-Setup`). Die EXE ist nicht signiert, deshalb kann
+Windows SmartScreen beim ersten Start warnen („Weitere Informationen“ → „Trotzdem ausführen“).
+
 ## Testen
 
 ```
