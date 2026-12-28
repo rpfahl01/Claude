@@ -177,6 +177,7 @@ namespace PlanIst.UI
                     {
                         // wenig Platz: Rand verkleinern, dann kleinere Schrift, erst zuletzt ganze Euro bzw. Prozent ohne Einheit
                         inset = S(3); avail = rc.Width - S(2) - inset;
+                        var normal = cf;
                         for (float px = 12; px >= 10 && Theme.Measure(text, cf).Width > avail; px -= 0.5f) cf = Theme.UiFont(this, px);
                         if (Theme.Measure(text, cf).Width > avail)
                         {
@@ -187,7 +188,8 @@ namespace PlanIst.UI
                                 var w = Math.Round(Math.Abs(v0), MidpointRounding.AwayFromZero);
                                 text = (w == 0 ? "" : v0 < 0 ? Fmt.Minus : r == 2 ? "+" : "") + w.ToString("N0", Fmt.De);
                             }
-                            for (float px = 9.5f; px >= 9 && Theme.Measure(text, cf).Width > avail; px -= 0.5f) cf = Theme.UiFont(this, px);
+                            cf = normal;
+                            for (float px = 12; px >= 9 && Theme.Measure(text, cf).Width > avail; px -= 0.5f) cf = Theme.UiFont(this, px);
                         }
                     }
                     Theme.DrawText(g, text, cf, col, new Rectangle(rc.X + S(2), rc.Y, avail, rc.Height),
