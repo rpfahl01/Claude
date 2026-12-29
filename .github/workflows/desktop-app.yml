@@ -1,0 +1,47 @@
+# Baut das Installationsprogramm der Windows-Desktop-App und prüft es auf einem Windows-Rechner von GitHub.
+# Ergebnis: Artefakt „Kostenstellen-PlanIst-Setup“ am jeweiligen Lauf.
+name: Desktop-App bauen
+
+on:
+  pull_request:
+    paths:
+      - 'KostenstellenPlanIst/**'
+      - '.github/workflows/desktop-app.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'KostenstellenPlanIst/**'
+      - '.github/workflows/desktop-app.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    name: Installationsprogramm bauen und testen
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: KostenstellenPlanIst
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Installationsprogramm bauen
+        run: dotnet publish -c Release -p:Setup=true
+      - name: Installieren, starten, Ansichten, Import und Export prüfen
+        run: ./tools/test-setup.ps1 -Ausgabe "$env:RUNNER_TEMP/bilder"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Testbilder
+          path: ${{ runner.temp }}/bilder
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kostenstellen-PlanIst-Setup
+          path: KostenstellenPlanIst/setup/*.exe
+          if-no-files-found: error

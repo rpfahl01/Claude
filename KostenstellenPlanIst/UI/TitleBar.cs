@@ -19,12 +19,27 @@ namespace PlanIst.UI
         public readonly WindowButton Close = new WindowButton { ButtonKind = WindowButton.Kind.Close };
         private string context = "";
         private bool active = true;
+        private readonly System.Windows.Forms.Timer clock = new System.Windows.Forms.Timer { Interval = 60000 };
+        private string today = TodayText();
+        private Rectangle dateRect;
 
         public TitleBar()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             BackColor = Theme.TitleBar;
             foreach (var c in new Control[] { SidebarToggle, Mode, Import, Export, Min, Max, Close }) Controls.Add(c);
+            // Datum aktualisiert sich nach Mitternacht von selbst
+            clock.Tick += (s, e) => { var t = TodayText(); if (t != today) { today = t; PerformLayout(); Invalidate(); } };
+            clock.Start();
+        }
+
+        /// <summary>Aktuelles Datum für die Kopfzeile, z. B. „Dienstag, 15.12.2026“.</summary>
+        private static string TodayText() => DateTime.Today.ToString("dddd, dd.MM.yyyy", Model.Fmt.De);
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) clock.Dispose();
+            base.Dispose(disposing);
         }
 
         /// <summary>Gewählte Kostenstelle, wenn die Seitenleiste ausgeblendet ist.</summary>
@@ -51,6 +66,10 @@ namespace PlanIst.UI
             // Bei wenig Platz Segmentumschalter nach links neben den Knopf schieben
             if (Mode.Left < SidebarToggle.Right + S(12) || Mode.Right > Import.Left - S(12))
                 Mode.Left = Math.Max(SidebarToggle.Right + S(12), Import.Left - S(12) - sw);
+            // Datum links neben „Importieren…“, entfällt bei wenig Platz
+            int dw = Theme.Measure(today, Theme.UiFont(this, 13)).Width + S(4);
+            int dx = Import.Left - S(12) - dw;
+            dateRect = dx >= Mode.Right + S(12) ? new Rectangle(dx, 0, dw, h) : Rectangle.Empty;
         }
 
         protected override void OnDpiChangedAfterParent(EventArgs e) { base.OnDpiChangedAfterParent(e); PerformLayout(); Invalidate(true); }
@@ -60,6 +79,9 @@ namespace PlanIst.UI
             var g = e.Graphics;
             g.Clear(Theme.TitleBar);
             using (var p = new Pen(Theme.Separator)) g.DrawLine(p, 0, Height - 1, Width, Height - 1);
+            if (!dateRect.IsEmpty)
+                Theme.DrawText(g, today, Theme.UiFont(this, 13), Theme.SecondaryText, dateRect,
+                    TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
             if (!string.IsNullOrEmpty(context))
             {
                 int x = SidebarToggle.Right + S(8);

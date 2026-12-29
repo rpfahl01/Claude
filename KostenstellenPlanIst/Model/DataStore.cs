@@ -36,8 +36,16 @@ namespace PlanIst.Model
         public bool HasOffset => Math.Abs(Dx) > 0.01f || Math.Abs(Dy) > 0.01f;
     }
 
+    /// <summary>Anderes Speicherformat als die Textdatei (Desktop-App: SQLite). Fehler als Ausnahme melden.</summary>
+    public interface IDataStorage
+    {
+        void Load(DataStore ds, string path);
+        void Save(DataStore ds, string path);
+    }
+
     /// <summary>
-    /// Datendatei (UTF-8, tabulatorgetrennt). Jede Änderung wird sofort gespeichert.
+    /// Datenbestand im Speicher, ohne IDataStorage als Textdatei (UTF-8, tabulatorgetrennt) abgelegt.
+    /// Jede Änderung wird sofort gespeichert.
     /// </summary>
     public sealed class DataStore
     {
@@ -46,7 +54,9 @@ namespace PlanIst.Model
         public readonly List<CostCenter> CostCenters = new List<CostCenter>();
         public readonly Dictionary<(string nr, int year, int month), MonthValue> Values = new Dictionary<(string, int, int), MonthValue>();
         public readonly List<Comment> Comments = new List<Comment>();
-        private readonly List<string> unknownLines = new List<string>();
+        /// <summary>Nicht lesbare Zeilen der Textdatei, werden unverändert mitgeführt.</summary>
+        public readonly List<string> UnknownLines = new List<string>();
+        private IDataStorage storage;
 
         /// <summary>Wird nach jeder Änderung ausgelöst.</summary>
         public event Action Changed;
@@ -70,6 +80,14 @@ namespace PlanIst.Model
                 foreach (var raw in File.ReadAllLines(ds.FilePath, Encoding.UTF8))
                     ds.ParseLine(raw);
             }
+            ds.Normalize();
+            return ds;
+        }
+
+        public static DataStore Load(string path, IDataStorage storage)
+        {
+            var ds = new DataStore { FilePath = Path.GetFullPath(path), storage = storage };
+            storage.Load(ds, ds.FilePath);
             ds.Normalize();
             return ds;
         }
@@ -134,7 +152,7 @@ namespace PlanIst.Model
             {
                 // fehlerhafte Zeile unten unverändert wieder ausgeben
             }
-            unknownLines.Add(line);
+            UnknownLines.Add(line);
         }
 
         private static double? ParseInv(string s)
@@ -202,6 +220,12 @@ namespace PlanIst.Model
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+                if (storage != null)
+                {
+                    storage.Save(this, FilePath);
+                    LastSaveError = null;
+                    return true;
+                }
                 var sb = new StringBuilder();
                 foreach (var g in Groups) sb.Append("GRP\t").Append(g).Append('\n');
                 foreach (var k in CostCenters)
@@ -224,7 +248,7 @@ namespace PlanIst.Model
                         sb.Append('\t').Append(Math.Round(c.Dx, 1).ToString("R", Inv)).Append('\t').Append(Math.Round(c.Dy, 1).ToString("R", Inv));
                     sb.Append('\n');
                 }
-                foreach (var u in unknownLines) sb.Append(u).Append('\n');
+                foreach (var u in UnknownLines) sb.Append(u).Append('\n');
 
                 var tmp = FilePath + ".tmp";
                 File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));

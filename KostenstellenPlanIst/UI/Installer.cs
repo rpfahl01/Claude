@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows.Forms;
 using Microsoft.Win32;
 using PlanIst.Model;
+using PlanIst.Storage;
 
 namespace PlanIst.UI
 {
@@ -44,19 +45,26 @@ namespace PlanIst.UI
                 if (!string.Equals(Path.GetFullPath(src), Path.GetFullPath(InstalledExe), StringComparison.OrdinalIgnoreCase))
                 {
                     var tmp = InstalledExe + ".neu";
+                    if (File.Exists(tmp)) File.SetAttributes(tmp, FileAttributes.Normal);
                     File.Copy(src, tmp, true);
-                    if (File.Exists(InstalledExe)) File.Delete(InstalledExe);
+                    // Aus einer ZIP-Datei kann die EXE schreibgeschützt kommen; sonst scheitert das nächste Aktualisieren
+                    File.SetAttributes(tmp, FileAttributes.Normal);
+                    if (File.Exists(InstalledExe))
+                    {
+                        File.SetAttributes(InstalledExe, FileAttributes.Normal);
+                        File.Delete(InstalledExe);
+                    }
                     File.Move(tmp, InstalledExe);
                 }
                 if (d.Desktop) CreateShortcut(DesktopLink, InstalledExe);
                 if (d.StartMenu) CreateShortcut(StartMenuLink, InstalledExe);
                 RegisterUninstall();
-                Directory.CreateDirectory(DataStore.DefaultFolder);
+                Directory.CreateDirectory(SqliteStorage.DefaultFolder);
 
                 var msg = "Die App ist installiert in\n" + InstallDir +
                           (d.Desktop ? "\n\nAuf dem Desktop liegt die Verknüpfung „Kostenstellen PlanIst“." : "") +
-                          "\n\nDeine Daten liegen in\n" + DataStore.DefaultFolder +
-                          "\nUm Daten von einem anderen Rechner zu übernehmen, kopiere dort den Ordner „Kostenstellen PlanIst“ aus „Dokumente“ an dieselbe Stelle hier – bei geschlossener App.";
+                          "\n\nDeine Daten liegen in der Datenbank\n" + SqliteStorage.DefaultPath +
+                          "\nUm Daten von einem anderen Rechner zu übernehmen, kopiere diese Datei dort an dieselbe Stelle hier – bei geschlossener App.";
                 if (quiet) return 0;
                 Dialogs.Message(null, "Installation abgeschlossen", msg);
                 if (d.StartAfter) Process.Start(new ProcessStartInfo(InstalledExe) { UseShellExecute = true, WorkingDirectory = InstallDir });
@@ -72,7 +80,7 @@ namespace PlanIst.UI
         public static int RunUninstall()
         {
             if (!Dialogs.Confirm(null, "Kostenstellen PlanIst deinstallieren?",
-                "Programm, Verknüpfungen und der Eintrag unter „Apps & Features“ werden entfernt.\n\nDeine Daten in\n" + DataStore.DefaultFolder + "\nbleiben erhalten.",
+                "Programm, Verknüpfungen und der Eintrag unter „Apps & Features“ werden entfernt.\n\nDeine Daten in\n" + SqliteStorage.DefaultPath + "\nbleiben erhalten.",
                 "Deinstallieren", true)) return 1;
             try
             {
@@ -164,7 +172,7 @@ namespace PlanIst.UI
             AddFull(desktop, 24, 14);
             AddFull(start, 24, 4);
             AddFull(run, 24, 4);
-            AddNote("Deine Daten liegen in „Dokumente\\Kostenstellen PlanIst“ und werden nicht verändert. Eine .NET-Installation ist nicht nötig.", 12);
+            AddNote("Deine Daten liegen in der Datenbank „" + SqliteStorage.DefaultPath + "“. Vorhandene Daten aus „Dokumente\\Kostenstellen PlanIst“ werden beim ersten Start übernommen. Eine .NET-Installation ist nicht nötig.", 12);
             AddButton("Abbrechen", DialogResult.Cancel);
             AddButton(update ? "Aktualisieren" : "Installieren", DialogResult.OK, ButtonStyle.Primary);
         }
