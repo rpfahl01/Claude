@@ -336,7 +336,7 @@ namespace PlanIst.Web
                         try { res = Importer.Parse(tmp, ds); }
                         catch (Exception ex)
                         {
-                            return Results.Json(new { error = Path.GetFileName(file.FileName) + ": " + ex.Message + " Erwartet werden die Spalten A Kostenstelle, B Monat, C Jahr, D Wert." }, statusCode: 400);
+                            return Results.Json(new { error = Path.GetFileName(file.FileName) + ": " + ex.Message + " " + Importer.Expected }, statusCode: 400);
                         }
                         res.Source = Path.GetFileName(file.FileName);
                         foreach (var old in pending.Where(p => p.Value.Created < DateTime.UtcNow.AddMinutes(-30)).ToList()) pending.TryRemove(old.Key, out _);
@@ -348,17 +348,18 @@ namespace PlanIst.Web
                             token,
                             fileName = res.Source,
                             headerSkipped = res.HeaderSkipped,
+                            hasPlan = res.HasPlan,
+                            valueName = res.ValueName,
                             rowCount = res.Rows.Count,
                             mergedRows = res.MergedRows,
                             mergedGroups = res.MergedGroups,
                             unknown = res.UnknownNrs.ToList(),
-                            values = res.Groups.Select(g =>
+                            values = res.Groups.OrderBy(g => g.Changes(ds) ? 0 : 1).Select(g =>
                             {
                                 var k = ds.FindCostCenter(g.Nr);
-                                var old = k == null ? null : ds.Get(g.Nr, g.Year, g.Month).Ist;
-                                return new { nr = g.Nr, display = k?.Display ?? g.Nr, known = k != null, year = g.Year, month = g.Month, sum = g.Sum, lines = g.Lines.Count, oldIst = old };
+                                return new { nr = g.Nr, display = k?.Display ?? g.Nr, known = k != null, year = g.Year, month = g.Month, plan = g.Plan, ist = g.Ist, planChanges = g.PlanChanges(ds), istChanges = g.IstChanges(ds), hint = g.Hint(ds) };
                             }),
-                            merged = res.Groups.Where(g => g.Merged).SelectMany(g => g.Lines.Select(l => new { line = l, nr = g.Nr, year = g.Year, month = g.Month, value = rowsByLine[l].Value, sum = g.Sum })),
+                            merged = res.Groups.Where(g => g.Merged).SelectMany(g => g.Lines.Select(l => new { line = l, nr = g.Nr, year = g.Year, month = g.Month, plan = rowsByLine[l].Plan, ist = rowsByLine[l].Ist, sum = g.SumText })),
                             errors = res.Errors.Select(e => new { line = e.Line, message = e.Message }),
                             unknownLines = res.Groups.Where(g => ds.FindCostCenter(g.Nr) == null).Sum(g => g.Lines.Count),
                         });
@@ -372,11 +373,7 @@ namespace PlanIst.Web
                 if (b.Token == null || !pending.TryRemove(b.Token, out var p)) throw new ApiError("Die Importvorschau ist abgelaufen. Bitte die Datei erneut wählen.");
                 var ar = Importer.Apply(ds, p.Result, b.CreateUnknown);
                 var res = p.Result;
-                var msg = $"{ar.Written} Ist-Werte übernommen" + (ar.Overwritten > 0 ? $" ({ar.Overwritten} ersetzt)" : "") + "." +
-                          (ar.Created > 0 ? $"\n{ar.Created} Kostenstelle{(ar.Created == 1 ? "" : "n")} neu angelegt." : "") +
-                          (ar.SkippedUnknown > 0 ? $"\n{ar.SkippedUnknown} Zeilen mit unbekannter Kostenstelle übersprungen." : "") +
-                          (res.Errors.Count > 0 ? $"\n{res.Errors.Count} fehlerhafte Zeilen übersprungen." : "");
-                return new { data = Snapshot(ds), message = msg, report = Importer.Report(res, ar, b.CreateUnknown) };
+                return new { data = Snapshot(ds), message = ar.Message(res), report = Importer.Report(res, ar, b.CreateUnknown) };
             }));
 
             // ---------------------------------------------------- Export

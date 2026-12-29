@@ -72,7 +72,7 @@ namespace PlanIst.UI
             titleBar.Close.Click += (s, e) => Close();
             tips.SetToolTip(titleBar.SidebarToggle, "Seitenleiste ein-/ausblenden (Strg+B)");
             tips.SetToolTip(titleBar.Mode, "Erfassung (Strg+1) | Auswertung (Strg+2)");
-            tips.SetToolTip(titleBar.Import, "Ist-Werte aus .xlsx, .xlsm oder .csv importieren (Strg+I)");
+            tips.SetToolTip(titleBar.Import, "Plan- und Ist-Werte aus .xlsx, .xlsm oder .csv importieren (Strg+I)");
             tips.SetToolTip(titleBar.Export, "Alle Plan- und Ist-Werte nach .xlsx exportieren (Strg+E)");
             tips.SetToolTip(titleBar.Min, "Minimieren");
             tips.SetToolTip(titleBar.Max, "Maximieren");
@@ -457,7 +457,7 @@ namespace PlanIst.UI
         {
             using var ofd = new OpenFileDialog
             {
-                Title = "Ist-Werte importieren",
+                Title = "Plan- und Ist-Werte importieren",
                 Filter = "Excel oder CSV (*.xlsx;*.xlsm;*.csv)|*.xlsx;*.xlsm;*.csv|Alle Dateien (*.*)|*.*",
                 CheckFileExists = true,
             };
@@ -470,17 +470,13 @@ namespace PlanIst.UI
             catch (Exception ex)
             {
                 Dialogs.Message(this, "Datei kann nicht gelesen werden", Path.GetFileName(ofd.FileName) + "\n\n" + ex.Message +
-                    "\n\nErwartet werden die Spalten A Kostenstelle, B Monat, C Jahr, D Wert. Ist die Datei noch in Excel geöffnet?", DialogIcon.Error);
+                    "\n\n" + Importer.Expected + " Ist die Datei noch in Excel geöffnet?", DialogIcon.Error);
                 return;
             }
             using var d = new ImportPreviewDialog(ds, res);
             if (d.ShowDialog(this) != DialogResult.OK) return;
             var ar = Importer.Apply(ds, res, d.CreateUnknown);
-            var msg = $"{ar.Written} Ist-Werte übernommen" + (ar.Overwritten > 0 ? $" ({ar.Overwritten} ersetzt)" : "") + "." +
-                      (ar.Created > 0 ? $"\n{ar.Created} Kostenstelle{(ar.Created == 1 ? "" : "n")} neu angelegt." : "") +
-                      (ar.SkippedUnknown > 0 ? $"\n{ar.SkippedUnknown} Zeilen mit unbekannter Kostenstelle übersprungen." : "") +
-                      (res.Errors.Count > 0 ? $"\n{res.Errors.Count} fehlerhafte Zeilen übersprungen." : "");
-            Dialogs.Message(this, "Import abgeschlossen", msg);
+            Dialogs.Message(this, "Import abgeschlossen", ar.Message(res));
         }
 
         private void ExportXlsx()

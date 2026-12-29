@@ -11,7 +11,7 @@
     <AssemblyName>Kostenstellen PlanIst</AssemblyName>
     <Product>Kostenstellen Plan-Ist</Product>
     <AssemblyTitle>Kostenstellen Plan-Ist</AssemblyTitle>
-    <Version>1.2.1</Version>
+    <Version>1.3.0</Version>
     <NeutralLanguage>de-DE</NeutralLanguage>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>

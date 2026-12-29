@@ -257,6 +257,7 @@ export function importPreviewDialog(p) {
   const info = el('div', { class: 'note' });
   let okBtn = null;
 
+  const planCol = x => (p.hasPlan ? [x] : []);
   function table(cols, rows, empty, rowClass) {
     const head = el('tr', {}, cols.map(c => el('th', { class: c.r ? 'r' : '', text: c.t })));
     const body = rows.length ? rows.map((r, i) => el('tr', { class: rowClass ? rowClass(i) : '' }, r.map((v, j) => el('td', { class: cols[j].r ? 'r' : '', text: v }))))
@@ -266,36 +267,36 @@ export function importPreviewDialog(p) {
   function fillList() {
     tabs.forEach((b, i) => b.classList.toggle('on', i === tab));
     if (tab === 0) {
-      list.replaceChildren(table([{ t: 'Kostenstelle' }, { t: 'Monat' }, { t: 'Jahr' }, { t: 'Ist', r: true }, { t: 'Hinweis' }],
-        p.values.map(g => {
-          let hint = !g.known ? 'unbekannte Kostenstelle' : g.lines > 1 ? `${g.lines} Zeilen addiert` : '';
-          if (g.oldIst != null && hint === '') hint = 'ersetzt ' + Fmt.euro(g.oldIst);
-          return [g.display, MonthLong[g.month], String(g.year), Fmt.euro(g.sum), hint];
-        }), 'Keine gültigen Zeilen', i => (p.values[i].known ? '' : 'dim')));
+      list.replaceChildren(table([{ t: 'Kostenstelle' }, { t: 'Monat' }, { t: 'Jahr' }, ...planCol({ t: 'Plan', r: true }), { t: 'Ist', r: true }, { t: 'Hinweis' }],
+        p.values.map(g => [g.display, MonthLong[g.month], String(g.year), ...planCol(Fmt.euro(g.plan)), Fmt.euro(g.ist), g.hint]),
+        'Keine gültigen Zeilen', i => (p.values[i].known && (p.values[i].planChanges || p.values[i].istChanges) ? '' : 'dim')));
     } else if (tab === 1) {
-      list.replaceChildren(table([{ t: 'Zeile', r: true }, { t: 'Kostenstelle' }, { t: 'Monat' }, { t: 'Jahr' }, { t: 'Wert', r: true }, { t: 'Summe' }],
-        p.merged.map(m => [String(m.line), m.nr, MonthLong[m.month], String(m.year), Fmt.euro(m.value), '= ' + Fmt.euro(m.sum)]), 'Keine doppelten Kombinationen'));
+      list.replaceChildren(table([{ t: 'Zeile', r: true }, { t: 'Kostenstelle' }, { t: 'Monat' }, { t: 'Jahr' }, ...planCol({ t: 'Plan', r: true }), { t: 'Ist', r: true }, { t: 'Summe' }],
+        p.merged.map(m => [String(m.line), m.nr, MonthLong[m.month], String(m.year), ...planCol(Fmt.euro(m.plan)), Fmt.euro(m.ist), '= ' + m.sum]), 'Keine doppelten Kombinationen'));
     } else {
       list.replaceChildren(table([{ t: 'Zeile', r: true }, { t: 'Fehler' }], p.errors.map(e => [String(e.line), e.message]), 'Keine Fehler', () => 'err'));
     }
   }
   function updateInfo() {
-    const willWrite = p.values.filter(g => g.known || unknownCb.checked).length;
+    const usable = p.values.filter(g => g.known || unknownCb.checked);
+    const plan = usable.filter(g => g.planChanges).length, ist = usable.filter(g => g.istChanges).length;
+    const same = usable.filter(g => !g.planChanges && !g.istChanges).length;
     const parts = [
       `${p.rowCount} gültige Zeilen${p.headerSkipped ? ' (Kopfzeile übersprungen)' : ''}`,
       `${p.mergedRows} Zeilen zu ${p.mergedGroups} Werten addiert`,
       `${p.errors.length} fehlerhafte Zeilen werden übersprungen`,
     ];
     if (p.unknownLines > 0 && !unknownCb.checked) parts.push(`${p.unknownLines} Zeilen mit unbekannter Kostenstelle werden übersprungen`);
-    info.textContent = parts.join(' · ') + `.\nÜbernommen werden ${willWrite} Ist-Werte; vorhandene Ist-Werte dieser Monate werden ersetzt.`;
+    info.textContent = parts.join(' · ') + '.\n' + (plan + ist === 0 ? 'Alle Werte sind schon gespeichert, es gibt nichts zu übernehmen.'
+      : `Geändert werden ${p.hasPlan ? `${plan} Plan- und ${ist} Ist-Werte` : `${ist} Ist-Werte`}; ${same} Monate sind schon gleich.`) + (p.hasPlan ? ' Leere Zellen ändern nichts.' : '');
     info.style.whiteSpace = 'pre-line';
-    if (okBtn) okBtn.disabled = willWrite === 0;
+    if (okBtn) okBtn.disabled = plan + ist === 0;
   }
   unknownCb.addEventListener('change', updateInfo);
   fillList();
   void d;
   return dialog({
-    title: 'Ist-Werte importieren', message: p.fileName, width: 720,
+    title: p.valueName + ' importieren', message: p.fileName, width: 720,
     body: el('div', {}, seg, list, info, createRow),
     onShown() { updateInfo(); },
     buttons: [
@@ -325,7 +326,7 @@ export function helpDialog() {
   return dialog({
     title: 'Tastenkürzel', width: 520,
     message: 'Datendatei auf dem Server: ' + (state.data ? state.data.file : ''),
-    body: el('div', {}, t, el('div', { class: 'note', text: 'Import: Spalten A Kostenstelle, B Monat (Zahl, Name oder Datum), C Jahr, D Wert; eine Kopfzeile wird erkannt. Doppelte Kombinationen werden addiert; vorhandene Ist-Werte derselben Monate werden ersetzt.' })),
+    body: el('div', {}, t, el('div', { class: 'note', text: 'Import: Eine exportierte Excel-Datei lässt sich bearbeiten und wieder einlesen (Spalten Kostenstelle, Jahr, Monat, Plan, Ist; leere Zellen ändern nichts). Alternativ Ist-Werte in den Spalten A Kostenstelle, B Monat, C Jahr, D Wert. Doppelte Kombinationen werden addiert, vorhandene Werte ersetzt.' })),
     buttons: [{ text: 'OK', value: true, style: 'primary' }],
   });
 }
