@@ -390,7 +390,7 @@ namespace PlanIst.UI
         public ImportPreviewDialog(DataStore ds, ImportResult res)
         {
             this.ds = ds; this.res = res;
-            TitleText = "Ist-Werte importieren";
+            TitleText = res.ValueName + " importieren";
             MessageText = System.IO.Path.GetFileName(res.Source);
             DialogWidth = 680;
             tabs = new SegmentedControl
@@ -429,30 +429,38 @@ namespace PlanIst.UI
                     list.Columns.Add(new ListPanel.Column { Title = "Kostenstelle", Width = 200 });
                     list.Columns.Add(new ListPanel.Column { Title = "Monat", Width = 90 });
                     list.Columns.Add(new ListPanel.Column { Title = "Jahr", Width = 60 });
-                    list.Columns.Add(new ListPanel.Column { Title = "Ist", Width = 110, Right = true });
+                    if (res.HasPlan) list.Columns.Add(new ListPanel.Column { Title = "Plan", Width = 95, Right = true });
+                    list.Columns.Add(new ListPanel.Column { Title = "Ist", Width = 95, Right = true });
                     list.Columns.Add(new ListPanel.Column { Title = "Hinweis" });
                     list.EmptyText = "Keine gültigen Zeilen";
-                    list.SetRows(res.Groups.Select(g =>
+                    // Änderungen zuerst, damit sie bei einer großen Datei nicht untergehen
+                    var ordered = res.Groups.OrderBy(g => g.Changes(ds) ? 0 : 1).ToList();
+                    list.SetRows(ordered.Select(g =>
                     {
-                        var k = ds.FindCostCenter(g.Nr);
-                        string hint = k == null ? "unbekannte Kostenstelle" : g.Merged ? $"{g.Lines.Count} Zeilen addiert" : "";
-                        var old = k == null ? null : ds.Get(g.Nr, g.Year, g.Month).Ist;
-                        if (old.HasValue && hint == "") hint = "ersetzt " + Fmt.Euro(old);
-                        return new[] { k?.Display ?? g.Nr, Fmt.MonthLong[g.Month], g.Year.ToString(), Fmt.Euro(g.Sum), hint };
-                    }), res.Groups.Select(g => ds.FindCostCenter(g.Nr) == null ? (Color?)Theme.SecondaryText : null));
+                        var cells = new List<string> { ds.FindCostCenter(g.Nr)?.Display ?? g.Nr, Fmt.MonthLong[g.Month], g.Year.ToString() };
+                        if (res.HasPlan) cells.Add(Fmt.Euro(g.Plan));
+                        cells.Add(Fmt.Euro(g.Ist));
+                        cells.Add(g.Hint(ds));
+                        return cells.ToArray();
+                    }), ordered.Select(g => ds.FindCostCenter(g.Nr) == null || !g.Changes(ds) ? (Color?)Theme.SecondaryText : null));
                     break;
                 case 1:
                     list.Columns.Add(new ListPanel.Column { Title = "Zeile", Width = 60, Right = true });
                     list.Columns.Add(new ListPanel.Column { Title = "Kostenstelle", Width = 180 });
                     list.Columns.Add(new ListPanel.Column { Title = "Monat", Width = 90 });
                     list.Columns.Add(new ListPanel.Column { Title = "Jahr", Width = 60 });
-                    list.Columns.Add(new ListPanel.Column { Title = "Wert", Width = 110, Right = true });
+                    if (res.HasPlan) list.Columns.Add(new ListPanel.Column { Title = "Plan", Width = 95, Right = true });
+                    list.Columns.Add(new ListPanel.Column { Title = "Ist", Width = 95, Right = true });
                     list.Columns.Add(new ListPanel.Column { Title = "Summe" });
                     list.EmptyText = "Keine doppelten Kombinationen";
                     var rowsByLine = res.Rows.ToDictionary(r => r.Line);
-                    list.SetRows(res.Groups.Where(g => g.Merged).SelectMany(g => g.Lines.Select(l => new[]
+                    list.SetRows(res.Groups.Where(g => g.Merged).SelectMany(g => g.Lines.Select(l =>
                     {
-                        l.ToString(), g.Nr, Fmt.MonthLong[g.Month], g.Year.ToString(), Fmt.Euro(rowsByLine[l].Value), "= " + Fmt.Euro(g.Sum)
+                        var cells = new List<string> { l.ToString(), g.Nr, Fmt.MonthLong[g.Month], g.Year.ToString() };
+                        if (res.HasPlan) cells.Add(Fmt.Euro(rowsByLine[l].Plan));
+                        cells.Add(Fmt.Euro(rowsByLine[l].Ist));
+                        cells.Add("= " + g.SumText);
+                        return cells.ToArray();
                     })));
                     break;
                 default:
@@ -467,7 +475,8 @@ namespace PlanIst.UI
         private void UpdateInfo()
         {
             int unknownRows = res.Groups.Where(g => ds.FindCostCenter(g.Nr) == null).Sum(g => g.Lines.Count);
-            int willWrite = res.Groups.Count(g => ds.FindCostCenter(g.Nr) != null || create.Checked);
+            var usable = res.Groups.Where(g => ds.FindCostCenter(g.Nr) != null || create.Checked).ToList();
+            int plan = usable.Count(g => g.PlanChanges(ds)), ist = usable.Count(g => g.IstChanges(ds)), same = usable.Count(g => !g.Changes(ds));
             var parts = new List<string>
             {
                 $"{res.Rows.Count} gültige Zeilen{(res.HeaderSkipped ? " (Kopfzeile übersprungen)" : "")}",
@@ -475,8 +484,10 @@ namespace PlanIst.UI
                 $"{res.Errors.Count} fehlerhafte Zeilen werden übersprungen",
             };
             if (unknownRows > 0 && !create.Checked) parts.Add($"{unknownRows} Zeilen mit unbekannter Kostenstelle werden übersprungen");
-            info.Text = string.Join(" · ", parts) + $".\nÜbernommen werden {willWrite} Ist-Werte; vorhandene Ist-Werte dieser Monate werden ersetzt.";
-            ok.Enabled = willWrite > 0;
+            info.Text = string.Join(" · ", parts) + ".\n" + (plan + ist == 0 ? "Alle Werte sind schon gespeichert, es gibt nichts zu übernehmen."
+                : $"Geändert werden {(res.HasPlan ? $"{plan} Plan- und {ist} Ist-Werte" : $"{ist} Ist-Werte")}; {same} Monate sind schon gleich.") +
+                (res.HasPlan ? " Leere Zellen ändern nichts." : "");
+            ok.Enabled = plan + ist > 0;
             Relayout();
         }
     }

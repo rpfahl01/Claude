@@ -51,6 +51,13 @@ Pruefe 'Export aus neuer Datenbank' ((App '--export', "$Ausgabe\export-db.xlsx")
 Pruefe 'Datenbank angelegt' (Test-Path -LiteralPath $db)
 Pruefe '12 Kostenstellen übernommen' ((Abfrage 'SELECT count(*) FROM kostenstellen') -eq '12')
 Pruefe '288 Werte übernommen' ((Abfrage 'SELECT count(*) FROM werte') -eq '288')
+# Exportdatei wieder einlesen: geänderte und fehlende Werte einer Kopie werden wiederhergestellt
+$kopieDb = Join-Path $Ausgabe 'kopie.db'
+Copy-Item -LiteralPath $db -Destination $kopieDb
+python -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('update werte set ist=null where kostenstelle=3200 and jahr=2026 and monat=3'); c.execute('update werte set plan=1 where kostenstelle=2000 and jahr=2026'); c.commit()" $kopieDb
+Pruefe 'Import einer Exportdatei' ((App $kopieDb, '--import', "$Ausgabe\export-db.xlsx") -eq 0)
+$gleich = python -c "import sqlite3,sys; r=[sqlite3.connect(p).execute('select * from werte order by 1,2,3').fetchall() for p in sys.argv[1:]]; print(r[0]==r[1])" $db $kopieDb
+Pruefe 'Plan und Ist aus Exportdatei übernommen' ($gleich -eq 'True')
 $vorher = Abfrage 'SELECT total(ist) FROM werte'
 Pruefe 'Import in die Datenbank' ((App '--import', (Join-Path $root 'beispiel\ist-beispiel.xlsx')) -in 0, 4)
 Pruefe 'Import gespeichert' ((Abfrage 'SELECT total(ist) FROM werte') -ne $vorher)

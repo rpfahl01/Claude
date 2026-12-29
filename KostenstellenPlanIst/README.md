@@ -127,5 +127,11 @@ Weitere Optionen für `--png`: `--bis 1..12`, `--unit EUR|TEUR|Mio`, `--keine-ko
 
 Exit-Codes: 0 OK, 1 falsche Argumente, 2 Fehler, 3 Speichern fehlgeschlagen, 4 Import mit fehlerhaften Zeilen.
 
-Import: Spalten A Kostenstelle, B Monat (Zahl, Name oder Datum), C Jahr, D Wert; eine Kopfzeile wird
-erkannt. Doppelte Kombinationen werden addiert; vorhandene Ist-Werte derselben Monate werden ersetzt.
+Import, zwei Formen:
+
+* **Exportform** (Plan und Ist): Kopfzeile mit `Kostenstelle`, `Jahr`, `Monat` und `Plan` und/oder `Ist`, Reihenfolge
+  beliebig, weitere Spalten werden ignoriert. Eine exportierte Datei lässt sich so bearbeiten und wieder einlesen.
+  Leere Zellen ändern nichts; `Name` und `Gruppe` gelten nur für neu angelegte Kostenstellen.
+* **Ist-Liste**: Spalten A Kostenstelle, B Monat (Zahl, Name oder Datum), C Jahr, D Wert; eine Kopfzeile wird erkannt.
+
+Gelesen wird das erste Tabellenblatt. Doppelte Kombinationen werden addiert, vorhandene Werte derselben Monate ersetzt.

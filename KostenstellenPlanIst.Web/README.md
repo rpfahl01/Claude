@@ -55,7 +55,7 @@ Andere Adresse oder anderer Port: `--urls http://localhost:6000` (oder `ASPNETCO
 | Erfassung | Plan und Ist je Monat eingeben (direkt in den Zellen, Pfeiltasten, Enter/Tab, Entf, Bereich mit Umschalt oder Maus, Strg+C/Strg+V auch aus Excel); ΔPL, ΔPL %, Ist Vorjahr, Jahresspalte, Zusammenfassung mit FC; Jahresplan verteilen (gleichmäßig oder nach Vorjahres-Ist); Plan aus Vorjahres-Ist mit Veränderung in % |
 | Auswertung (IBCS) | Monatsverlauf, Kostenstellenvergleich (auch nach Gruppen, mit Seiten), Größte Abweichungen; Auswahl, Jahr, „bis“-Monat, Einheit EUR/TEUR/Mio. EUR, Kosten (Farblogik), Kennzahlen-Kacheln |
 | Kommentare | zu jedem Monat, zum Jahr bzw. zu jeder Zeile: Doppelklick, Enter, Rechtsklick oder „Kommentar…“; Marken mit der Maus verschieben; Entf löscht |
-| Import | Ist-Werte aus .xlsx, .xlsm oder .csv mit Vorschau (Werte, addierte Zeilen, Fehler), unbekannte Kostenstellen optional anlegen, Importbericht als Textdatei |
+| Import | Plan- und Ist-Werte (Exportdatei) oder Ist-Werte aus .xlsx, .xlsm oder .csv mit Vorschau (Werte, addierte Zeilen, Fehler), unbekannte Kostenstellen optional anlegen, Importbericht als Textdatei |
 | Export | alle Plan- und Ist-Werte, Kostenstellen und Kommentare als .xlsx |
 | PNG | aktuelle Auswertung als Bild (doppelte Auflösung) |
 
