@@ -31,18 +31,40 @@ Copy-Item -LiteralPath $exe -Destination (Join-Path $root 'publish\Kostenstellen
 & (Join-Path $PSScriptRoot 'test.ps1') -OhneBuild -Ausgabe (Join-Path $Ausgabe 'kommandozeile')
 if ($LASTEXITCODE) { throw 'test.ps1 fehlgeschlagen' }
 
+# --- SQLite-Datenbank am Standardort: Übernahme der früheren Textdatei, Import, fremde Datenbank
+$alt = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Kostenstellen PlanIst'
+New-Item -ItemType Directory -Force -Path $alt | Out-Null
+Copy-Item -LiteralPath (Join-Path $root 'beispiel\Kostenstellen PlanIst-daten.txt') -Destination $alt
+$db = 'C:\Daten\Kostenstellen PlanIst.db'
+Pruefe 'Datenbank noch nicht vorhanden' (-not (Test-Path -LiteralPath $db))
+function App([string[]]$a) { (Start-Process -FilePath $exe -ArgumentList ($a | ForEach-Object { "`"$_`"" }) -Wait -PassThru).ExitCode }
+function Abfrage([string]$sql) { python -c "import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute(sys.argv[2]).fetchone()[0])" $db $sql }
+Pruefe 'Export aus neuer Datenbank' ((App '--export', "$Ausgabe\export-db.xlsx") -eq 0)
+Pruefe 'Datenbank angelegt' (Test-Path -LiteralPath $db)
+Pruefe '12 Kostenstellen übernommen' ((Abfrage 'SELECT count(*) FROM kostenstellen') -eq '12')
+Pruefe '288 Werte übernommen' ((Abfrage 'SELECT count(*) FROM werte') -eq '288')
+$vorher = Abfrage 'SELECT total(ist) FROM werte'
+Pruefe 'Import in die Datenbank' ((App '--import', (Join-Path $root 'beispiel\ist-beispiel.xlsx')) -in 0, 4)
+Pruefe 'Import gespeichert' ((Abfrage 'SELECT total(ist) FROM werte') -ne $vorher)
+Pruefe 'Datenbank unbeschädigt' ((Abfrage 'PRAGMA integrity_check') -eq 'ok')
+$fremd = Join-Path $Ausgabe 'fremd.db'
+python -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('create table x(a)'); c.commit()" $fremd
+$hash = (Get-FileHash -LiteralPath $fremd).Hash
+Pruefe 'Fremde Datenbank abgelehnt' ((App $fremd, '--import', (Join-Path $root 'beispiel\ist-beispiel.xlsx')) -notin 0, 4)
+Pruefe 'Fremde Datenbank unverändert' ((Get-FileHash -LiteralPath $fremd).Hash -eq $hash)
+
 # --- Oberfläche
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 try { Set-DisplayResolution -Width 1920 -Height 1080 -Force | Out-Null } catch { Write-Host 'Auflösung bleibt unverändert' }
 Start-Sleep 2
 
-function Foto([string]$name, [string]$modus, [string]$auswahl, [string]$fenster, [switch]$Leer) {
+function Foto([string]$name, [string]$modus, [string]$auswahl, [string]$fenster, [switch]$Leer, [switch]$Standard) {
     $dir = Join-Path $Ausgabe "daten-$name"
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     $daten = Join-Path $dir 'Kostenstellen PlanIst-daten.txt'
     if (-not $Leer) { Copy-Item -LiteralPath (Join-Path $root 'beispiel\Kostenstellen PlanIst-daten.txt') -Destination $daten }
     Set-Content -LiteralPath (Join-Path $dir 'planist-einstellungen.txt') -Encoding utf8NoBOM -Value "modus=$modus", "auswahl=$auswahl", 'jahr=2026', "fenster=$fenster"
-    $app = Start-Process -FilePath $exe -ArgumentList "`"$daten`"" -PassThru
+    $app = if ($Standard) { Start-Process -FilePath $exe -PassThru } else { Start-Process -FilePath $exe -ArgumentList "`"$daten`"" -PassThru }
     Start-Sleep 7
     $app.Refresh()
     Pruefe "Fenster offen: $name" ((-not $app.HasExited) -and $app.MainWindowHandle -ne 0 -and $app.MainWindowTitle -like 'Kostenstellen Plan-Ist*')
@@ -59,4 +81,5 @@ Foto 'erfassung' '0' 'K:2000' '20;20;1440;900;0'
 Foto 'erfassung-klein' '0' 'K:2000' '20;20;960;620;0'
 Foto 'auswertung' '1' '*' '20;20;1440;900;0'
 Foto 'neu-leer' '0' '*' '20;20;1200;800;0' -Leer
+Foto 'datenbank' '0' '*' '' -Standard
 Write-Host 'Setup-Test bestanden.'

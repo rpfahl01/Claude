@@ -11,7 +11,7 @@
     <AssemblyName>Kostenstellen PlanIst</AssemblyName>
     <Product>Kostenstellen Plan-Ist</Product>
     <AssemblyTitle>Kostenstellen Plan-Ist</AssemblyTitle>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <NeutralLanguage>de-DE</NeutralLanguage>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
@@ -50,6 +50,8 @@
   </Target>
 
   <ItemGroup>
+    <!-- Lokale Datenbank; bringt die SQLite-Bibliothek mit, auf dem Rechner muss nichts installiert sein -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <EmbeddedResource Include="app.ico" LogicalName="PlanIst.app.ico" />
   </ItemGroup>
 

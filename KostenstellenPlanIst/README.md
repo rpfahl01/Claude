@@ -3,7 +3,7 @@
 Windows-Desktop-App für die Plan/Ist-Kontrolle von Kostenstellen mit Auswertungen nach den
 International Business Communication Standards (IBCS). Oberfläche auf Deutsch.
 
-* C# / .NET 11, WinForms (`net11.0-windows`), ohne Visual-Studio-Designer und ohne NuGet-Pakete
+* C# / .NET 11, WinForms (`net11.0-windows`), ohne Visual-Studio-Designer einziges NuGet-Paket: `Microsoft.Data.Sqlite`
 * eigene Steuerelemente im schlichten macOS-Stil (Titelleiste, Segmentumschalter, Buttons, Popups,
   Checkbox, Seitenleiste, Dialoge) – keine `MessageBox`
 * High-DPI (PerMonitorV2), eigenes App-Symbol (`app.ico`)
@@ -36,7 +36,7 @@ Ergebnis: `setup\Kostenstellen PlanIst Setup.exe` (self-contained, ca. 50 MB). A
 an und trägt sie unter „Apps & Features“ ein (Deinstallieren dort oder mit `--uninstall`).
 Erneutes Ausführen aktualisiert eine vorhandene Installation. Ohne Rückfragen: `"Kostenstellen PlanIst Setup.exe" --install --quiet` (Desktop- und Startmenü-Verknüpfung, Exit 0 = OK, 3 = App läuft noch).
 
-Daten übertragen: Auf dem alten Rechner den Ordner `Dokumente\Kostenstellen PlanIst` kopieren und auf
+Daten übertragen: Auf dem alten Rechner die Datei `C:\Daten\Kostenstellen PlanIst.db` kopieren und auf
 dem neuen Rechner an dieselbe Stelle legen (App dabei geschlossen). Die Daten bleiben bei Installation
 und Deinstallation unberührt.
 
@@ -53,12 +53,34 @@ powershell -ExecutionPolicy Bypass -File tools\test.ps1
 Das Skript baut die App und prüft mit einer **Kopie** der Beispieldaten (`beispiel\`) alle drei
 Ansichten per `--png`, den Export per `--export` und den Import per `--import`. Die Bilder und der
 Bericht liegen danach in `%TEMP%\PlanIst-Test`. Die echte Datendatei wird nie verändert.
+`tools\test-setup.ps1` prüft zusätzlich Installation und SQLite-Datenbank; es ist für den GitHub-Testrechner gedacht.
 Mit `-Daten "<Pfad>"` lässt sich eine Kopie der eigenen Daten prüfen.
 
 Läuft PlanIst bereits, die Datendatei nicht von außen ändern: Die App schreibt bei jeder Änderung
 ihren Stand und würde fremde Änderungen überschreiben.
 
 ## Daten
+
+Die Desktop-App speichert in einer lokalen **SQLite-Datenbank**: `C:\Daten\Kostenstellen PlanIst.db`.
+SQLite steckt in der App, es muss nichts installiert werden. Jede Änderung wird sofort und als Transaktion
+gespeichert. Fehlt die Datenbank, legt die App sie beim Start an und übernimmt dabei die Textdatei der
+Vorversion (siehe unten); die Textdatei bleibt unverändert und wird danach nicht mehr benutzt.
+Eine fremde Datenbank gleichen Namens wird nicht überschrieben, sondern mit einer Meldung abgelehnt.
+
+| Tabelle / Sicht | Inhalt |
+|---|---|
+| `gruppen` | Gruppen mit Reihenfolge |
+| `kostenstellen` | Nummer, Name, Gruppe |
+| `werte` | Plan und Ist in EUR je Kostenstelle, Jahr, Monat |
+| `kommentare` | Kommentare der Auswertung (Objekt wie unten) |
+| `sonstige_zeilen` | nicht lesbare Zeilen aus der früheren Textdatei |
+| `plan_ist` (Sicht) | Werte mit Name, Gruppe und Abweichung, für eigene Abfragen |
+
+Andere Programme (z. B. DB Browser for SQLite) sollten nur lesen, solange die App läuft: Sie schreibt bei
+jeder Änderung ihren Stand. Als erstes Argument lässt sich eine andere Datenbank (`.db`, `.sqlite`) oder eine
+Textdatei (`.txt`) übergeben.
+
+### Textdatei (Website und frühere Versionen)
 
 `Dokumente\Kostenstellen PlanIst\Kostenstellen PlanIst-daten.txt` (UTF-8, tabulatorgetrennt),
 alternativ als erstes Argument übergeben. Jede Änderung wird sofort gespeichert.
@@ -75,7 +97,7 @@ Objekt: `*` (alle), `G:Gruppe`, `U` (ohne Gruppe) oder `K:Nr`. Monat 0 = kumulie
 Zeilenumbrüche im Kommentar werden als `\n` gespeichert.
 
 Oberflächen-Einstellungen (Seitenleiste, Ansicht, Einheit, Fenster …) stehen in
-`planist-einstellungen.txt` neben der Datendatei.
+`planist-einstellungen.txt` neben der Datenbank bzw. Datendatei.
 
 ## Bedienung
 

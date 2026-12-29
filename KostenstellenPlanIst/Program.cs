@@ -12,6 +12,7 @@ using System.Windows.Forms;
 using PlanIst.IO;
 using PlanIst.Model;
 using PlanIst.Report;
+using PlanIst.Storage;
 
 namespace PlanIst
 {
@@ -39,7 +40,7 @@ namespace PlanIst
             var opts = CliArgs.Parse(args, out var error);
             if (error != null) return CliFail(error, opts);
 
-            string dataPath = opts.DataFile ?? DataStore.DefaultPath;
+            string dataPath = opts.DataFile ?? SqliteStorage.DefaultPath;
             if (opts.IsCli) return RunCli(opts, dataPath);
 
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
@@ -47,10 +48,10 @@ namespace PlanIst
             Application.SetCompatibleTextRenderingDefault(false);
             Application.SetColorMode(SystemColorMode.Classic);
             DataStore ds;
-            try { ds = DataStore.Load(dataPath); }
+            try { ds = SqliteStorage.Open(opts.DataFile); }
             catch (Exception ex)
             {
-                UI.Dialogs.Message(null, "Datendatei kann nicht gelesen werden", dataPath + "\n\n" + ex.Message, UI.DialogIcon.Error);
+                UI.Dialogs.Message(null, "Daten können nicht gelesen werden", dataPath + "\n\n" + ex.Message, UI.DialogIcon.Error);
                 return 2;
             }
             Application.Run(new UI.MainForm(ds, new Settings(dataPath)));
@@ -84,7 +85,7 @@ namespace PlanIst
             try
             {
                 if (o.Import != null && !File.Exists(o.Import)) return CliFail("Importdatei nicht gefunden: " + o.Import, o);
-                var ds = DataStore.Load(dataPath);
+                var ds = SqliteStorage.Open(o.DataFile);
                 var settings = new Settings(dataPath) { ReadOnly = true };
 
                 if (o.Import != null)
