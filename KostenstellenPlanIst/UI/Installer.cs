@@ -45,8 +45,15 @@ namespace PlanIst.UI
                 if (!string.Equals(Path.GetFullPath(src), Path.GetFullPath(InstalledExe), StringComparison.OrdinalIgnoreCase))
                 {
                     var tmp = InstalledExe + ".neu";
+                    if (File.Exists(tmp)) File.SetAttributes(tmp, FileAttributes.Normal);
                     File.Copy(src, tmp, true);
-                    if (File.Exists(InstalledExe)) File.Delete(InstalledExe);
+                    // Aus einer ZIP-Datei kann die EXE schreibgeschützt kommen; sonst scheitert das nächste Aktualisieren
+                    File.SetAttributes(tmp, FileAttributes.Normal);
+                    if (File.Exists(InstalledExe))
+                    {
+                        File.SetAttributes(InstalledExe, FileAttributes.Normal);
+                        File.Delete(InstalledExe);
+                    }
                     File.Move(tmp, InstalledExe);
                 }
                 if (d.Desktop) CreateShortcut(DesktopLink, InstalledExe);

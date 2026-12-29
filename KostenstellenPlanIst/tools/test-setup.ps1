@@ -25,6 +25,14 @@ Pruefe 'Verknüpfung Desktop' (Test-Path -LiteralPath (Join-Path ([Environment]:
 Pruefe 'Verknüpfung Startmenü' (Test-Path -LiteralPath (Join-Path ([Environment]::GetFolderPath('Programs')) 'Kostenstellen PlanIst.lnk'))
 Pruefe 'Eintrag Apps & Features' (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\KostenstellenPlanIst')
 
+# --- Aktualisieren, auch wenn alte und neue EXE schreibgeschützt sind (z. B. aus einer ZIP-Datei)
+Set-ItemProperty -LiteralPath $exe -Name IsReadOnly -Value $true
+Set-ItemProperty -LiteralPath $setup -Name IsReadOnly -Value $true
+$p = Start-Process -FilePath $setup -ArgumentList '--install', '--quiet' -Wait -PassThru
+Set-ItemProperty -LiteralPath $setup -Name IsReadOnly -Value $false
+Pruefe 'Aktualisierung trotz Schreibschutz (Exit 0)' ($p.ExitCode -eq 0)
+Pruefe 'Neue EXE nicht schreibgeschützt' (-not (Get-Item -LiteralPath $exe).IsReadOnly)
+
 # --- Kommandozeile mit der installierten EXE
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'publish') | Out-Null
 Copy-Item -LiteralPath $exe -Destination (Join-Path $root 'publish\Kostenstellen PlanIst.exe') -Force
